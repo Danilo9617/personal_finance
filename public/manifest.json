@@ -1,0 +1,16 @@
+{
+  "short_name": "Suscripciones",
+  "name": "Control de Suscripciones",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/9446/9446549.png",
+      "type": "image/png",
+      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#090d16",
+  "theme_color": "#090d16",
+  "display": "standalone"
+}
