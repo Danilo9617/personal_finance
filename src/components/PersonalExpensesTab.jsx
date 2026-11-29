@@ -9,8 +9,13 @@ import {
   ToggleLeft,
   ToggleRight,
   RotateCcw,
+  BellRing,
 } from 'lucide-react';
-import { formatCOP, getUrgenciaGastoMes } from '../utils/finance';
+import {
+  formatBerries,
+  getUrgenciaGastoMes,
+  descargarAlarma5Dias,
+} from '../utils/finance';
 
 export default function PersonalExpensesTab({
   gastos,
@@ -30,32 +35,57 @@ export default function PersonalExpensesTab({
     .reduce((acc, g) => acc + Number(g.monto), 0);
   const pendienteMes = totalActivos - totalPagados;
   const hayPagados = activos.some((g) => g.pagado_este_mes);
+  const porcentajeCubierto =
+    totalActivos > 0 ? Math.min(100, Math.round((totalPagados / totalActivos) * 100)) : 0;
 
   const listaVisible = mostrarPausados ? gastos : activos;
 
   const getEstiloTarjeta = (urgencia) => {
     switch (urgencia) {
       case 'vencido':
-        return { bg: '#220e12', border: '1px solid #9f1239' };
+        return {
+          bg: '#1c0b10',
+          border: '1px solid rgba(244, 63, 94, 0.55)',
+          barraLateral: '#f43f5e',
+        };
       case 'proximo':
-        return { bg: '#21170a', border: '1px solid #92400e' };
+        return {
+          bg: '#18140b',
+          border: '1px solid rgba(234, 179, 8, 0.45)',
+          barraLateral: '#eab308',
+        };
       case 'pausado':
-        return { bg: '#090d16', border: '1px dashed #334155' };
+        return {
+          bg: '#0c0c0f',
+          border: '1px dashed rgba(255, 255, 255, 0.12)',
+          barraLateral: '#3f3f46',
+        };
+      case 'pagado':
+        return {
+          bg: '#121216',
+          border: '1px solid rgba(255, 255, 255, 0.07)',
+          barraLateral: '#10b981',
+        };
       default:
-        return { bg: '#0f172a', border: '1px solid #1e293b' };
+        return {
+          bg: '#121216',
+          border: '1px solid rgba(255, 255, 255, 0.08)',
+          barraLateral: '#2563eb',
+        };
     }
   };
 
   return (
     <>
-      {/* Resumen mensual */}
+      {/* Resumen Ejecutivo */}
       <div
         style={{
-          background: '#0f172a',
-          border: '1px solid #1e293b',
-          borderRadius: 16,
+          background: '#121216',
+          border: '1px solid rgba(255, 255, 255, 0.09)',
+          borderRadius: 18,
           padding: 16,
           marginBottom: 16,
+          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
         }}
       >
         <div
@@ -63,21 +93,23 @@ export default function PersonalExpensesTab({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 12,
+            marginBottom: 14,
             gap: 8,
           }}
         >
           <span
             style={{
               fontSize: 12,
-              color: '#cbd5e1',
+              color: '#38bdf8',
               fontWeight: 700,
               display: 'flex',
               alignItems: 'center',
               gap: 6,
+              letterSpacing: 0.4,
+              textTransform: 'uppercase',
             }}
           >
-            <ShieldCheck size={16} color="#38bdf8" /> Obligaciones del Mes
+            <ShieldCheck size={16} color="#38bdf8" /> Control Mensual
           </span>
 
           <div style={{ display: 'flex', gap: 8 }}>
@@ -85,16 +117,16 @@ export default function PersonalExpensesTab({
               <button
                 type="button"
                 onClick={onReiniciarMes}
-                title="Desmarcar todos los pagos para iniciar nuevo mes"
+                title="Reiniciar pagos para nuevo mes"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 5,
                   minHeight: 38,
-                  padding: '0 10px',
-                  background: '#1e293b',
-                  border: '1px solid #334155',
-                  color: '#cbd5e1',
+                  padding: '0 11px',
+                  background: '#1c1c22',
+                  border: '1px solid rgba(255, 255, 255, 0.1)',
+                  color: '#d4d4d8',
                   borderRadius: 10,
                   fontSize: 12,
                   fontWeight: 600,
@@ -112,14 +144,15 @@ export default function PersonalExpensesTab({
                 alignItems: 'center',
                 gap: 5,
                 minHeight: 38,
-                padding: '0 12px',
-                background: '#38bdf8',
+                padding: '0 13px',
+                background: '#2563eb',
                 border: 'none',
-                color: '#090d16',
+                color: '#ffffff',
                 borderRadius: 10,
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
+                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
               }}
             >
               <Plus size={15} /> Agregar
@@ -127,79 +160,100 @@ export default function PersonalExpensesTab({
           </div>
         </div>
 
-        <div
-          style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}
-        >
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
           <div
             style={{
-              background: '#090d16',
+              background: '#09090b',
               padding: 12,
               borderRadius: 12,
-              border: '1px solid #1e293b',
+              border: '1px solid rgba(255, 255, 255, 0.06)',
             }}
           >
-            <span
-              style={{
-                fontSize: 12,
-                color: '#94a3b8',
-                display: 'block',
-                marginBottom: 2,
-              }}
-            >
+            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
               Presupuesto activo
-            </span>
-            <span style={{ fontSize: 17, fontWeight: 700, color: '#f8fafc' }}>
-              {formatCOP(totalActivos)}
-            </span>
-          </div>
-          <div
-            style={{
-              background: '#090d16',
-              padding: 12,
-              borderRadius: 12,
-              border: '1px solid #1e293b',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 12,
-                color: '#94a3b8',
-                display: 'block',
-                marginBottom: 2,
-              }}
-            >
-              Falta por pagar
             </span>
             <span
               style={{
                 fontSize: 17,
-                fontWeight: 700,
-                color: pendienteMes > 0 ? '#f59e0b' : '#10b981',
+                fontWeight: 800,
+                color: '#f4f4f5',
+                fontVariantNumeric: 'tabular-nums',
               }}
             >
-              {formatCOP(pendienteMes)}
+              {formatBerries(totalActivos)}
             </span>
+          </div>
+          <div
+            style={{
+              background: '#09090b',
+              padding: 12,
+              borderRadius: 12,
+              border: '1px solid rgba(255, 255, 255, 0.06)',
+            }}
+          >
+            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
+              Por cubrir
+            </span>
+            <span
+              style={{
+                fontSize: 17,
+                fontWeight: 800,
+                color: pendienteMes > 0 ? '#eab308' : '#10b981',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              {formatBerries(pendienteMes)}
+            </span>
+          </div>
+        </div>
+
+        {/* Barra de progreso Ifrit Blue */}
+        <div>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              fontSize: 11,
+              color: '#a1a1aa',
+              marginBottom: 5,
+            }}
+          >
+            <span>Progreso del mes</span>
+            <span style={{ color: '#e4e4e7', fontWeight: 700 }}>{porcentajeCubierto}%</span>
+          </div>
+          <div
+            style={{
+              height: 6,
+              background: '#09090b',
+              borderRadius: 99,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                width: `${porcentajeCubierto}%`,
+                height: '100%',
+                background: 'linear-gradient(90deg, #2563eb, #38bdf8)',
+                borderRadius: 99,
+                transition: 'width 0.3s ease',
+              }}
+            />
           </div>
         </div>
       </div>
 
-      {/* Filtro rápido */}
+      {/* Filtro rápido de pausados */}
       {gastos.some((g) => !g.activo) && (
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'flex-end',
-            marginBottom: 10,
-          }}
-        >
+        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
           <button
             type="button"
             onClick={() => setMostrarPausados((v) => !v)}
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#94a3b8',
+              color: '#38bdf8',
               fontSize: 12,
+              fontWeight: 600,
               cursor: 'pointer',
               padding: '4px 6px',
             }}
@@ -209,18 +263,10 @@ export default function PersonalExpensesTab({
         </div>
       )}
 
-      {/* Lista de gastos */}
+      {/* Lista de obligaciones */}
       {listaVisible.length === 0 ? (
-        <div
-          style={{
-            textAlign: 'center',
-            padding: '32px 16px',
-            color: '#64748b',
-            fontSize: 14,
-          }}
-        >
-          No tienes gastos registrados aún. Toca en <strong>+ Agregar</strong>{' '}
-          para crear el primero (ICETEX, Davivienda, PILA, plan celular...).
+        <div style={{ textAlign: 'center', padding: '32px 16px', color: '#a1a1aa', fontSize: 14 }}>
+          No hay obligaciones registradas. Toca en <strong>+ Agregar</strong> para crear tu primer compromiso.
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -234,92 +280,41 @@ export default function PersonalExpensesTab({
                 style={{
                   background: estilo.bg,
                   border: estilo.border,
+                  borderLeft: `3px solid ${estilo.barraLateral}`,
                   borderRadius: 14,
                   padding: 14,
-                  opacity: g.activo ? 1 : 0.65,
+                  opacity: g.activo ? 1 : 0.6,
                 }}
               >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    gap: 10,
-                  }}
-                >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
                   <div style={{ flex: 1 }}>
-                    <div
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 8,
-                        flexWrap: 'wrap',
-                      }}
-                    >
-                      <h3
-                        style={{
-                          margin: 0,
-                          fontSize: 15,
-                          fontWeight: 700,
-                          color: '#f8fafc',
-                        }}
-                      >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f4f4f5' }}>
                         {g.nombre}
                       </h3>
                       {urgencia === 'vencido' && (
-                        <span
-                          style={{
-                            fontSize: 11,
-                            background: '#9f1239',
-                            color: '#ffe4e6',
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                            fontWeight: 600,
-                          }}
-                        >
+                        <span style={{ fontSize: 11, background: '#f43f5e', color: '#fff', padding: '2px 7px', borderRadius: 6, fontWeight: 700 }}>
                           Vencido
                         </span>
                       )}
                       {urgencia === 'proximo' && (
-                        <span
-                          style={{
-                            fontSize: 11,
-                            background: '#92400e',
-                            color: '#fef3c7',
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                            fontWeight: 600,
-                          }}
-                        >
-                          Próximo
+                        <span style={{ fontSize: 11, background: 'rgba(234, 179, 8, 0.16)', color: '#facc15', border: '1px solid rgba(234, 179, 8, 0.35)', padding: '1px 7px', borderRadius: 6, fontWeight: 700 }}>
+                          ≤ 5 días
                         </span>
                       )}
                       {!g.activo && (
-                        <span
-                          style={{
-                            fontSize: 11,
-                            background: '#1e293b',
-                            color: '#94a3b8',
-                            padding: '2px 7px',
-                            borderRadius: 6,
-                          }}
-                        >
+                        <span style={{ fontSize: 11, background: '#27272a', color: '#a1a1aa', padding: '2px 7px', borderRadius: 6 }}>
                           Pausado
                         </span>
                       )}
                     </div>
 
-                    <div
-                      style={{ fontSize: 13, color: '#cbd5e1', marginTop: 4 }}
-                    >
-                      <strong>{formatCOP(g.monto)}</strong> · Día límite:{' '}
-                      <strong>{g.dia_pago}</strong>
+                    <div style={{ fontSize: 13, color: '#d4d4d8', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
+                      <strong style={{ color: '#eab308' }}>{formatBerries(g.monto)}</strong> · Día límite: <strong>{g.dia_pago}</strong>
                     </div>
 
                     {g.notas && (
-                      <div
-                        style={{ fontSize: 12, color: '#94a3b8', marginTop: 4 }}
-                      >
+                      <div style={{ fontSize: 12, color: '#a1a1aa', marginTop: 4 }}>
                         {g.notas}
                       </div>
                     )}
@@ -334,28 +329,24 @@ export default function PersonalExpensesTab({
                         alignItems: 'center',
                         gap: 6,
                         minHeight: 42,
-                        padding: '0 12px',
+                        padding: '0 13px',
                         borderRadius: 10,
                         fontSize: 12,
                         fontWeight: 700,
                         cursor: 'pointer',
-                        background: g.pagado_este_mes ? '#064e3b' : '#f59e0b',
-                        color: g.pagado_este_mes ? '#6ee7b7' : '#090d16',
-                        border: 'none',
+                        background: g.pagado_este_mes ? '#064e3b' : '#2563eb',
+                        color: g.pagado_este_mes ? '#6ee7b7' : '#ffffff',
+                        border: g.pagado_este_mes ? '1px solid #10b981' : 'none',
                         flexShrink: 0,
                       }}
                     >
-                      {g.pagado_este_mes ? (
-                        <CheckCircle2 size={15} />
-                      ) : (
-                        <Circle size={15} />
-                      )}
+                      {g.pagado_este_mes ? <CheckCircle2 size={15} /> : <Circle size={15} />}
                       {g.pagado_este_mes ? 'Pagado' : 'Pagar'}
                     </button>
                   )}
                 </div>
 
-                {/* Barra inferior de acciones táctiles amplias */}
+                {/* Barra inferior de acciones táctiles */}
                 <div
                   style={{
                     display: 'flex',
@@ -364,7 +355,7 @@ export default function PersonalExpensesTab({
                     gap: 8,
                     marginTop: 12,
                     paddingTop: 10,
-                    borderTop: '1px solid rgba(51, 65, 85, 0.5)',
+                    borderTop: '1px solid rgba(255, 255, 255, 0.06)',
                   }}
                 >
                   <button
@@ -377,23 +368,50 @@ export default function PersonalExpensesTab({
                       gap: 5,
                       minHeight: 40,
                       padding: '0 10px',
-                      background: '#1e293b',
+                      background: '#1c1c22',
                       border: 'none',
                       borderRadius: 8,
-                      color: g.activo ? '#10b981' : '#94a3b8',
+                      color: g.activo ? '#10b981' : '#a1a1aa',
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',
                       marginRight: 'auto',
                     }}
                   >
-                    {g.activo ? (
-                      <ToggleRight size={18} />
-                    ) : (
-                      <ToggleLeft size={18} />
-                    )}
+                    {g.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
                     {g.activo ? 'Activo' : 'Pausado'}
                   </button>
+
+                  {g.activo && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        descargarAlarma5Dias({
+                          titulo: g.nombre,
+                          monto: g.monto,
+                          diaMes: g.dia_pago,
+                          recurrencia: 'MONTHLY',
+                        })
+                      }
+                      title="Agendar alarma en el celular 5 días antes"
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 5,
+                        minHeight: 40,
+                        padding: '0 10px',
+                        background: 'rgba(56, 189, 248, 0.12)',
+                        border: '1px solid rgba(56, 189, 248, 0.3)',
+                        borderRadius: 8,
+                        color: '#38bdf8',
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <BellRing size={14} /> Alarma -5d
+                    </button>
+                  )}
 
                   <button
                     type="button"
@@ -402,9 +420,9 @@ export default function PersonalExpensesTab({
                     style={{
                       minWidth: 40,
                       minHeight: 40,
-                      background: '#1e293b',
+                      background: '#1c1c22',
                       border: 'none',
-                      color: '#cbd5e1',
+                      color: '#d4d4d8',
                       borderRadius: 8,
                       display: 'flex',
                       alignItems: 'center',
@@ -422,9 +440,9 @@ export default function PersonalExpensesTab({
                     style={{
                       minWidth: 40,
                       minHeight: 40,
-                      background: '#1e293b',
+                      background: '#1c1c22',
                       border: 'none',
-                      color: '#ef4444',
+                      color: '#f43f5e',
                       borderRadius: 8,
                       display: 'flex',
                       alignItems: 'center',

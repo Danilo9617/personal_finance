@@ -1,812 +1,588 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
-import { getSheetsData, sendSheetsAction } from './sheets';
+import { RefreshCw, CheckCircle2, AlertCircle, BellRing } from 'lucide-react';
+import { getSheetsData, sendSheetsAction } from './services/sheets';
 import {
-  CheckCircle2,
-  XCircle,
-  RefreshCw,
-  Smartphone,
-  DollarSign,
-  Plus,
-  Edit2,
-  Trash2,
-  X,
-  Save,
-  ChevronLeft,
-  ChevronRight,
-  CreditCard,
-  Clock,
-  Settings,
-  ShieldCheck,
-  ToggleLeft,
-  ToggleRight,
-} from 'lucide-react';
+  parseSheetBool,
+  getUrgenciaGastoMes,
+  calcularCuentaRegresiva,
+  formatBerries,
+} from './utils/finance';
+import PersonalExpensesTab from './components/PersonalExpensesTab';
+import SubscriptionsTab from './components/SubscriptionsTab';
+import CalendarTab from './components/CalendarTab';
+import {
+  GastoModal,
+  MiembroModal,
+  ServicioModal,
+  ConfirmModal,
+} from './components/Modals';
+
+function BlackLegEmblem() {
+  return (
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      aria-hidden="true"
+    >
+      {/* Solapa de traje sastre y corbata azul cobalto */}
+      <path
+        d="M5 4L12 14L19 4"
+        stroke="#e4e4e7"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M12 13L10.4 17.5L12 20L13.6 17.5L12 13Z"
+        fill="#38bdf8"
+      />
+      {/* Trazo sutil de ceja en espiral dorada */}
+      <path
+        d="M6.5 8.5C8.5 7 11.2 7.2 12.2 8.7C12.8 9.6 12.1 10.7 11.1 10.6C10.3 10.5 9.9 9.8 10.3 9.2"
+        stroke="#eab308"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 function App() {
   const [datos, setDatos] = useState([]);
   const [servicios, setServicios] = useState([]);
   const [gastosPersonales, setGastosPersonales] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [estadoSync, setEstadoSync] = useState(null);
 
-  // Vistas: 'personales', 'lista', 'calendario'
   const [vistaActiva, setVistaActiva] = useState('personales');
 
-  // Estados Calendario
-  const hoy = new Date();
-  const [fechaCalendario, setFechaCalendario] = useState(
-    new Date(hoy.getFullYear(), hoy.getMonth(), 1)
-  );
-  const [diaSeleccionado, setDiaSeleccionado] = useState(hoy.getDate());
+  const [modalGasto, setModalGasto] = useState({ abierto: false, item: null });
+  const [modalMiembro, setModalMiembro] = useState({
+    abierto: false,
+    item: null,
+    servicioId: '',
+  });
+  const [modalServicio, setModalServicio] = useState({ abierto: false, item: null });
+  const [confirmModal, setConfirmModal] = useState({
+    abierto: false,
+    titulo: '',
+    mensaje: '',
+    textoConfirmar: 'Confirmar',
+    colorBoton: '#f43f5e',
+    onConfirm: () => {},
+  });
 
-  // Modales
-  const [modalMiembro, setModalMiembro] = useState(false);
-  const [miembroEdicion, setMiembroEdicion] = useState(null);
-  const [formNombre, setFormNombre] = useState('');
-  const [formTelefono, setFormTelefono] = useState('');
-  const [formServicioId, setFormServicioId] = useState('');
-  const [formMontoAnual, setFormMontoAnual] = useState('');
+  const mostrarAviso = (tipo, texto) => {
+    setEstadoSync({ tipo, texto });
+    if (tipo !== 'info') {
+      setTimeout(() => setEstadoSync(null), 3200);
+    }
+  };
 
-  const [modalServicio, setModalServicio] = useState(false);
-  const [servicioEdicion, setServicioEdicion] = useState(null);
-  const [formFechaRenovacion, setFormFechaRenovacion] = useState('');
-  const [formDiaCorteBanco, setFormDiaCorteBanco] = useState(10);
-
-  const [modalGasto, setModalGasto] = useState(false);
-  const [gastoEdicion, setGastoEdicion] = useState(null);
-  const [gastoNombre, setGastoNombre] = useState('');
-  const [gastoMonto, setGastoMonto] = useState('');
-  const [gastoDia, setGastoDia] = useState(10);
-  const [gastoActivo, setGastoActivo] = useState(true);
-  const [gastoNotas, setGastoNotas] = useState('');
-
-  const cargarDatos = async () => {
+  const cargarDatos = useCallback(async () => {
     setCargando(true);
     try {
       const sheets = await getSheetsData();
-      console.log("Datos recibidos de Google Sheets:", sheets);
 
-      // Busca la pestaña sin importar si la nombraste con mayúsculas, minúsculas o espacios
       const keys = Object.keys(sheets);
-      const getKey = (name) => keys.find(k => k.trim().toLowerCase() === name.toLowerCase()) || name;
+      const getSheet = (name) => {
+        const key = keys.find((k) => k.trim().toLowerCase() === name.toLowerCase());
+        return key ? sheets[key] : [];
+      };
 
-      const servs = sheets[getKey('servicios')] || [];
-      const miemb = sheets[getKey('miembros')] || [];
-      const pags = sheets[getKey('pagos_anuales')] || [];
-      const pers = sheets[getKey('gastos_personales')] || [];
+      const servs = getSheet('servicios');
+      const miemb = getSheet('miembros');
+      const pags = getSheet('pagos_anuales');
+      const pers = getSheet('gastos_personales');
 
       setServicios(servs);
 
-      // Unir miembros con sus pagos asegurando comparación tipo texto
       const combinados = miemb.map((m) => {
-        const idMiembro = String(m.id || '').trim();
-        const pagosMiembro = pags.filter((p) => String(p.miembro_id || '').trim() === idMiembro);
-        
+        const idMiembro = String(m.id || '').trim().toLowerCase();
+        const pagosMiembro = pags.filter(
+          (p) => String(p.miembro_id || '').trim().toLowerCase() === idMiembro
+        );
         pagosMiembro.sort((a, b) => (Number(b.anio) || 0) - (Number(a.anio) || 0));
         const pagoAsociado = pagosMiembro[0] || null;
 
-        // Leer si está pagado ya sea de la tabla pagos_anuales o directo de miembros
-        const valorPagado = pagoAsociado ? pagoAsociado.pagado : m.pagado;
-        const estaPagado = valorPagado === true || String(valorPagado).trim().toUpperCase() === 'TRUE';
-
-        const montoCuota = pagoAsociado
-          ? Number(pagoAsociado.monto || 0)
-          : Number(m.monto_anual || m.monto || 0);
-
         return {
           ...m,
-          // Normalizar servicio_id para que coincida siempre
-          servicio_id: String(m.servicio_id || m.id_servicio || '').trim(),
-          es_propietario: m.es_propietario === true || String(m.es_propietario).trim().toUpperCase() === 'TRUE',
+          servicio_id: String(m.servicio_id || '').trim(),
+          es_propietario: parseSheetBool(m.es_propietario),
           pago: {
-            id: pagoAsociado?.id || m.id,
-            monto: montoCuota,
-            pagado: estaPagado,
+            id: pagoAsociado?.id || `p_${m.id}`,
+            anio: Number(pagoAsociado?.anio || new Date().getFullYear()),
+            monto: Number(pagoAsociado?.monto || 0),
+            pagado: parseSheetBool(pagoAsociado?.pagado),
           },
         };
       });
 
       setDatos(combinados);
 
-      // Normalizar gastos personales
-      const gastosNormalizados = pers
+      const gastosNorm = pers
         .map((g) => ({
           ...g,
           monto: Number(g.monto || 0),
           dia_pago: Number(g.dia_pago || 1),
-          activo: g.activo === true || String(g.activo).trim().toUpperCase() === 'TRUE',
-          pagado_este_mes: g.pagado_este_mes === true || String(g.pagado_este_mes).trim().toUpperCase() === 'TRUE',
+          activo: parseSheetBool(g.activo),
+          pagado_este_mes: parseSheetBool(g.pagado_este_mes),
         }))
         .sort((a, b) => a.dia_pago - b.dia_pago);
 
-      setGastosPersonales(gastosNormalizados);
+      setGastosPersonales(gastosNorm);
     } catch (err) {
-      console.error('Error cargando datos de Google Sheets:', err);
+      console.error(err);
+      mostrarAviso('error', 'No se pudo conectar con Google Sheets');
     } finally {
       setCargando(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     cargarDatos();
-  }, []);
+  }, [cargarDatos]);
 
-  const togglePagoSuscripcion = async (miembro) => {
-    if (!miembro.pago) return;
+  // Alertas automáticas a <= 5 días (mensuales y cortes anuales)
+  const alertas5Dias = useMemo(() => {
+    const hoy = new Date();
+    const diaHoy = hoy.getDate();
+
+    const personales = gastosPersonales
+      .filter((g) => {
+        const urg = getUrgenciaGastoMes(g, hoy);
+        return urg === 'proximo' || urg === 'vencido';
+      })
+      .map((g) => {
+        const diff = Number(g.dia_pago) - diaHoy;
+        return {
+          id: `gp-${g.id}`,
+          titulo: g.nombre,
+          monto: g.monto,
+          etiqueta:
+            diff < 0
+              ? `Venció hace ${Math.abs(diff)}d`
+              : diff === 0
+              ? 'Vence hoy'
+              : `En ${diff} ${diff === 1 ? 'día' : 'días'}`,
+          vencido: diff < 0,
+        };
+      });
+
+    const cortesAnuales = servicios
+      .map((s) => {
+        const { diasRestantes, mesesRestantes } = calcularCuentaRegresiva(s, hoy);
+        return { s, diasRestantes, mesesRestantes };
+      })
+      .filter(({ diasRestantes }) => diasRestantes !== null && diasRestantes <= 5)
+      .map(({ s, diasRestantes, mesesRestantes }) => ({
+        id: `srv-${s.id}`,
+        titulo: `Corte anual ${s.nombre}`,
+        monto: Number(s.costo_mensual || 0) * Math.max(1, mesesRestantes),
+        etiqueta:
+          diasRestantes < 0
+            ? 'Corte vencido'
+            : diasRestantes === 0
+            ? 'Corte hoy'
+            : `En ${diasRestantes} ${diasRestantes === 1 ? 'día' : 'días'}`,
+        vencido: diasRestantes < 0,
+      }));
+
+    return [...personales, ...cortesAnuales];
+  }, [gastosPersonales, servicios]);
+
+  // --- ACCIONES GASTOS PERSONALES ---
+  const handleTogglePagoGasto = async (gasto) => {
+    const prev = [...gastosPersonales];
+    const nuevoEstado = !gasto.pagado_este_mes;
+    setGastosPersonales((list) =>
+      list.map((g) => (g.id === gasto.id ? { ...g, pagado_este_mes: nuevoEstado } : g))
+    );
+    mostrarAviso('info', 'Guardando en Sheets...');
+    try {
+      await sendSheetsAction('gastos_personales', 'update', {
+        id: gasto.id,
+        pagado_este_mes: nuevoEstado,
+      });
+      mostrarAviso('ok', 'Pago actualizado');
+    } catch (e) {
+      setGastosPersonales(prev);
+      mostrarAviso('error', 'Error al guardar, se revirtió el cambio');
+    }
+  };
+
+  const handleToggleActivoGasto = async (gasto) => {
+    const prev = [...gastosPersonales];
+    const nuevoActivo = !gasto.activo;
+    setGastosPersonales((list) =>
+      list.map((g) => (g.id === gasto.id ? { ...g, activo: nuevoActivo } : g))
+    );
+    mostrarAviso('info', 'Guardando...');
+    try {
+      await sendSheetsAction('gastos_personales', 'update', {
+        id: gasto.id,
+        activo: nuevoActivo,
+      });
+      mostrarAviso('ok', nuevoActivo ? 'Obligación activada' : 'Obligación pausada');
+    } catch (e) {
+      setGastosPersonales(prev);
+      mostrarAviso('error', 'No se pudo actualizar');
+    }
+  };
+
+  const handleSaveGasto = async (payload) => {
+    setModalGasto({ abierto: false, item: null });
+    mostrarAviso('info', 'Guardando obligación...');
+    try {
+      if (payload.id) {
+        setGastosPersonales((list) =>
+          list
+            .map((g) => (g.id === payload.id ? { ...g, ...payload } : g))
+            .sort((a, b) => a.dia_pago - b.dia_pago)
+        );
+        await sendSheetsAction('gastos_personales', 'update', payload);
+      } else {
+        const nuevo = {
+          ...payload,
+          id: `gp_${Date.now()}`,
+          pagado_este_mes: false,
+        };
+        setGastosPersonales((list) =>
+          [...list, nuevo].sort((a, b) => a.dia_pago - b.dia_pago)
+        );
+        await sendSheetsAction('gastos_personales', 'insert', nuevo);
+      }
+      mostrarAviso('ok', 'Guardado en Sheets');
+    } catch (e) {
+      mostrarAviso('error', 'Error al guardar en Sheets');
+      cargarDatos();
+    }
+  };
+
+  const handleEliminarGasto = (gasto) => {
+    setConfirmModal({
+      abierto: true,
+      titulo: 'Eliminar obligación',
+      mensaje: `¿Seguro que deseas eliminar "${gasto.nombre}"?`,
+      textoConfirmar: 'Eliminar',
+      colorBoton: '#f43f5e',
+      onConfirm: async () => {
+        const prev = [...gastosPersonales];
+        setGastosPersonales((list) => list.filter((g) => g.id !== gasto.id));
+        mostrarAviso('info', 'Eliminando...');
+        try {
+          await sendSheetsAction('gastos_personales', 'delete', { id: gasto.id });
+          mostrarAviso('ok', 'Eliminado');
+        } catch (e) {
+          setGastosPersonales(prev);
+          mostrarAviso('error', 'Error al eliminar');
+        }
+      },
+    });
+  };
+
+  const handleReiniciarMes = () => {
+    setConfirmModal({
+      abierto: true,
+      titulo: 'Iniciar nuevo mes',
+      mensaje:
+        'Se marcarán todas tus obligaciones activas como pendientes para iniciar el nuevo mes.',
+      textoConfirmar: 'Reiniciar mes',
+      colorBoton: '#eab308',
+      onConfirm: async () => {
+        const activos = gastosPersonales.filter((g) => g.activo && g.pagado_este_mes);
+        setGastosPersonales((list) =>
+          list.map((g) => (g.activo ? { ...g, pagado_este_mes: false } : g))
+        );
+        mostrarAviso('info', 'Reiniciando mes en Sheets...');
+        try {
+          await Promise.all(
+            activos.map((g) =>
+              sendSheetsAction('gastos_personales', 'update', {
+                id: g.id,
+                pagado_este_mes: false,
+              })
+            )
+          );
+          mostrarAviso('ok', 'Nuevo mes listo');
+        } catch (e) {
+          mostrarAviso('error', 'Error parcial al reiniciar');
+          cargarDatos();
+        }
+      },
+    });
+  };
+
+  // --- ACCIONES SUSCRIPCIONES ---
+  const handleTogglePagoSuscripcion = async (miembro) => {
+    const prev = [...datos];
     const nuevoEstado = !miembro.pago.pagado;
-
-    setDatos((prev) =>
-      prev.map((m) =>
+    setDatos((list) =>
+      list.map((m) =>
         m.id === miembro.id
           ? { ...m, pago: { ...m.pago, pagado: nuevoEstado } }
           : m
       )
     );
-
-    await sendSheetsAction('pagos_anuales', 'update', {
-      id: miembro.pago.id,
-      pagado: nuevoEstado,
-    });
-    await sendSheetsAction('miembros', 'update', {
-      id: miembro.id,
-      pagado: nuevoEstado,
-    });
-  };
-
-  const togglePagoGastoPersonal = async (gasto) => {
-    const nuevoEstado = !gasto.pagado_este_mes;
-    setGastosPersonales((prev) =>
-      prev.map((g) =>
-        g.id === gasto.id ? { ...g, pagado_este_mes: nuevoEstado } : g
-      )
-    );
-    await sendSheetsAction('gastos_personales', 'update', {
-      id: gasto.id,
-      pagado_este_mes: nuevoEstado,
-    });
-  };
-
-  const toggleActivoGastoPersonal = async (gasto) => {
-    const nuevoActivo = !gasto.activo;
-    setGastosPersonales((prev) =>
-      prev.map((g) => (g.id === gasto.id ? { ...g, activo: nuevoActivo } : g))
-    );
-    await sendSheetsAction('gastos_personales', 'update', {
-      id: gasto.id,
-      activo: nuevoActivo,
-    });
-  };
-
-  const abrirModalGasto = (gasto = null) => {
-    if (gasto) {
-      setGastoEdicion(gasto);
-      setGastoNombre(gasto.nombre);
-      setGastoMonto(gasto.monto);
-      setGastoDia(gasto.dia_pago);
-      setGastoActivo(gasto.activo);
-      setGastoNotas(gasto.notas || '');
-    } else {
-      setGastoEdicion(null);
-      setGastoNombre('');
-      setGastoMonto('');
-      setGastoDia(10);
-      setGastoActivo(true);
-      setGastoNotas('');
-    }
-    setModalGasto(true);
-  };
-
-  const guardarGastoPersonal = async (e) => {
-    e.preventDefault();
-    if (!gastoNombre.trim() || !gastoMonto) return;
-
-    if (gastoEdicion) {
-      const payload = {
-        id: gastoEdicion.id,
-        nombre: gastoNombre.trim(),
-        monto: Number(gastoMonto),
-        dia_pago: Number(gastoDia),
-        activo: gastoActivo,
-        notas: gastoNotas.trim(),
-      };
-      setGastosPersonales((prev) =>
-        prev.map((g) => (g.id === gastoEdicion.id ? { ...g, ...payload } : g))
-      );
-      setModalGasto(false);
-      await sendSheetsAction('gastos_personales', 'update', payload);
-    } else {
-      const nuevoGasto = {
-        id: 'gp_' + Date.now(),
-        nombre: gastoNombre.trim(),
-        monto: Number(gastoMonto),
-        dia_pago: Number(gastoDia),
-        activo: gastoActivo,
-        pagado_este_mes: false,
-        notas: gastoNotas.trim(),
-      };
-      setGastosPersonales((prev) => [...prev, nuevoGasto]);
-      setModalGasto(false);
-      await sendSheetsAction('gastos_personales', 'insert', nuevoGasto);
-    }
-  };
-
-  const eliminarGastoPersonal = async (id) => {
-    if (!window.confirm('¿Deseas eliminar este gasto?')) return;
-    setGastosPersonales((prev) => prev.filter((g) => g.id !== id));
-    await sendSheetsAction('gastos_personales', 'delete', { id });
-  };
-
-  const abrirModalMiembro = (miembro = null, idServicioDefecto = '') => {
-    if (miembro) {
-      setMiembroEdicion(miembro);
-      setFormNombre(miembro.nombre);
-      setFormTelefono(miembro.telefono || '');
-      setFormServicioId(miembro.servicio_id);
-      setFormMontoAnual(miembro.pago?.monto || '');
-    } else {
-      setMiembroEdicion(null);
-      setFormNombre('');
-      setFormTelefono('');
-      const targetServicio = idServicioDefecto || servicios[0]?.id || '';
-      setFormServicioId(targetServicio);
-      const serv = servicios.find((s) => String(s.id) === String(targetServicio));
-      setFormMontoAnual(
-        String(serv?.nombre || '').toLowerCase().includes('spotify') ? 74400 : 159600
-      );
-    }
-    setModalMiembro(true);
-  };
-
-  const guardarMiembro = async (e) => {
-    e.preventDefault();
-    if (!formNombre.trim() || !formServicioId) return;
-
-    if (miembroEdicion) {
-      const payload = {
-        id: miembroEdicion.id,
-        nombre: formNombre.trim(),
-        telefono: formTelefono.trim(),
-        monto_anual: Number(formMontoAnual),
-      };
-      setDatos((prev) =>
-        prev.map((m) =>
-          m.id === miembroEdicion.id
-            ? {
-                ...m,
-                ...payload,
-                pago: { ...m.pago, monto: Number(formMontoAnual) },
-              }
-            : m
-        )
-      );
-      setModalMiembro(false);
-      await sendSheetsAction('miembros', 'update', payload);
+    mostrarAviso('info', 'Guardando aporte...');
+    try {
       await sendSheetsAction('pagos_anuales', 'update', {
-        id: miembroEdicion.pago.id,
-        monto: Number(formMontoAnual),
+        id: miembro.pago.id,
+        pagado: nuevoEstado,
       });
-    } else {
-      const nuevoId = 'm_' + Date.now();
-      const nuevoPagoId = 'p_' + Date.now();
-      const nuevoMiembro = {
-        id: nuevoId,
-        nombre: formNombre.trim(),
-        telefono: formTelefono.trim(),
-        servicio_id: formServicioId,
-        es_propietario: false,
-        monto_anual: Number(formMontoAnual),
-        pagado: false,
-      };
-
-      setDatos((prev) => [
-        ...prev,
-        {
-          ...nuevoMiembro,
-          pago: {
-            id: nuevoPagoId,
-            monto: Number(formMontoAnual),
-            pagado: false,
-          },
-        },
-      ]);
-      setModalMiembro(false);
-
-      await sendSheetsAction('miembros', 'insert', nuevoMiembro);
-      await sendSheetsAction('pagos_anuales', 'insert', {
-        id: nuevoPagoId,
-        miembro_id: nuevoId,
-        monto: Number(formMontoAnual),
-        pagado: false,
-        anio: 2026,
-      });
+      mostrarAviso('ok', nuevoEstado ? 'Aporte registrado' : 'Marcado pendiente');
+    } catch (e) {
+      setDatos(prev);
+      mostrarAviso('error', 'Error al guardar en Sheets');
     }
   };
 
-  const eliminarMiembro = async (id) => {
-    if (!window.confirm('¿Seguro que deseas eliminar a esta persona?')) return;
-    setDatos((prev) => prev.filter((m) => m.id !== id));
-    await sendSheetsAction('miembros', 'delete', { id });
-  };
-
-  const abrirModalServicio = (serv) => {
-    setServicioEdicion(serv);
-    setFormFechaRenovacion(serv.fecha_renovacion_anual || '');
-    setFormDiaCorteBanco(serv.dia_corte_banco || 10);
-    setModalServicio(true);
-  };
-
-  const guardarServicio = async (e) => {
-    e.preventDefault();
-    if (!servicioEdicion) return;
-
-    const payload = {
-      id: servicioEdicion.id,
-      dia_corte_banco: Number(formDiaCorteBanco),
-      fecha_renovacion_anual: formFechaRenovacion,
-    };
-
-    setServicios((prev) =>
-      prev.map((s) => (s.id === servicioEdicion.id ? { ...s, ...payload } : s))
-    );
-    setModalServicio(false);
-    await sendSheetsAction('servicios', 'update', payload);
-  };
-
-  const calcularCuentaRegresiva = (servicio) => {
-    const esSpotify = String(servicio.nombre || '').toLowerCase().includes('spotify');
-    const valorFecha = servicio.fecha_renovacion_anual || (esSpotify ? '2027-03-15' : '2027-09-24');
-
-    let fechaObjetivo;
-
-    if (valorFecha instanceof Date) {
-      fechaObjetivo = new Date(valorFecha.getFullYear(), valorFecha.getMonth(), valorFecha.getDate());
-    } else {
-      // Extrae solo la parte YYYY-MM-DD si viene con formato ISO o texto largo
-      const strLimpio = String(valorFecha).substring(0, 10);
-      const partes = strLimpio.split('-');
-
-      if (partes.length === 3 && !isNaN(partes[0]) && !isNaN(partes[1]) && !isNaN(partes[2])) {
-        fechaObjetivo = new Date(Number(partes[0]), Number(partes[1]) - 1, Number(partes[2]));
+  const handleSaveMiembro = async (payload) => {
+    setModalMiembro({ abierto: false, item: null, servicioId: '' });
+    mostrarAviso('info', 'Guardando integrante...');
+    try {
+      if (payload.id) {
+        setDatos((list) =>
+          list.map((m) =>
+            m.id === payload.id
+              ? {
+                  ...m,
+                  nombre: payload.nombre,
+                  telefono: payload.telefono,
+                  es_propietario: payload.es_propietario,
+                  pago: { ...m.pago, monto: payload.monto_anual },
+                }
+              : m
+          )
+        );
+        await Promise.all([
+          sendSheetsAction('miembros', 'update', {
+            id: payload.id,
+            nombre: payload.nombre,
+            telefono: payload.telefono,
+            es_propietario: payload.es_propietario,
+          }),
+          sendSheetsAction('pagos_anuales', 'update', {
+            id: payload.pagoId,
+            monto: payload.monto_anual,
+          }),
+        ]);
       } else {
-        fechaObjetivo = new Date(valorFecha);
+        const nuevoId = `m_${Date.now()}`;
+        const nuevoPagoId = `p_${Date.now()}`;
+        const anioActual = new Date().getFullYear();
+
+        const nuevoMiembro = {
+          id: nuevoId,
+          nombre: payload.nombre,
+          telefono: payload.telefono,
+          servicio_id: payload.servicio_id,
+          es_propietario: payload.es_propietario,
+        };
+        const nuevoPago = {
+          id: nuevoPagoId,
+          miembro_id: nuevoId,
+          anio: anioActual,
+          pagado: false,
+          monto: payload.monto_anual,
+        };
+
+        setDatos((list) => [...list, { ...nuevoMiembro, pago: nuevoPago }]);
+        await Promise.all([
+          sendSheetsAction('miembros', 'insert', nuevoMiembro),
+          sendSheetsAction('pagos_anuales', 'insert', nuevoPago),
+        ]);
       }
+      mostrarAviso('ok', 'Integrante guardado');
+    } catch (e) {
+      mostrarAviso('error', 'Error al guardar integrante');
+      cargarDatos();
     }
-
-    // Calcular días restantes a medianoche para evitar desfases de horas
-    const hoyLimpio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-    const dias = Math.ceil((fechaObjetivo - hoyLimpio) / (1000 * 60 * 60 * 24));
-
-    const fechaFormateada = isNaN(fechaObjetivo.getTime())
-      ? String(valorFecha)
-      : fechaObjetivo.toLocaleDateString('es-CO', {
-          day: 'numeric',
-          month: 'short',
-          year: 'numeric',
-        });
-
-    return {
-      fechaFormateada: fechaFormateada,
-      diasRestantes: isNaN(dias) ? '--' : dias,
-    };
   };
 
-  // Cálculos totales
-  const totalAnualRequerido = datos.reduce(
-    (acc, curr) => acc + (curr.pago ? Number(curr.pago.monto) : 0),
-    0
-  );
-  const totalAportadoEnCaja = datos
-    .filter((m) => m.pago?.pagado)
-    .reduce((acc, curr) => acc + (curr.pago ? Number(curr.pago.monto) : 0), 0);
-  const saldoPendienteTotal = totalAnualRequerido - totalAportadoEnCaja;
-
-  const totalGastosActivosMes = gastosPersonales
-    .filter((g) => g.activo)
-    .reduce((acc, curr) => acc + Number(curr.monto), 0);
-  const totalGastosPagadosMes = gastosPersonales
-    .filter((g) => g.activo && g.pagado_este_mes)
-    .reduce((acc, curr) => acc + Number(curr.monto), 0);
-  const totalGastosPendientesMes =
-    totalGastosActivosMes - totalGastosPagadosMes;
-
-  // Calendario
-  const anioCal = fechaCalendario.getFullYear();
-  const mesCal = fechaCalendario.getMonth();
-  const nombresMeses = [
-    'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
-    'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
-  ];
-  const primerDiaSemana = new Date(anioCal, mesCal, 1).getDay();
-  const diasEnMes = new Date(anioCal, mesCal + 1, 0).getDate();
-
-  const cambiarMes = (direccion) => {
-    setFechaCalendario(new Date(anioCal, mesCal + direccion, 1));
-    setDiaSeleccionado(1);
+  const handleEliminarMiembro = (miembro) => {
+    setConfirmModal({
+      abierto: true,
+      titulo: 'Quitar integrante',
+      mensaje: `¿Seguro que deseas eliminar a ${miembro.nombre} de esta suscripción?`,
+      textoConfirmar: 'Eliminar',
+      colorBoton: '#f43f5e',
+      onConfirm: async () => {
+        const prev = [...datos];
+        setDatos((list) => list.filter((m) => m.id !== miembro.id));
+        mostrarAviso('info', 'Eliminando...');
+        try {
+          await sendSheetsAction('miembros', 'delete', { id: miembro.id });
+          mostrarAviso('ok', 'Integrante eliminado');
+        } catch (e) {
+          setDatos(prev);
+          mostrarAviso('error', 'Error al eliminar');
+        }
+      },
+    });
   };
 
-  const eventosDelDia = [];
-  servicios.forEach((s) => {
-    if (Number(s.dia_corte_banco) === diaSeleccionado) {
-      eventosDelDia.push({
-        tipo: 'banco',
-        titulo: `Débito mensual: ${s.nombre}`,
-        detalle: `$${Number(s.costo_mensual).toLocaleString('es-CO')} debitado por el banco`,
-        color: String(s.nombre).toLowerCase().includes('spotify') ? '#10b981' : '#ef4444',
-      });
+  const handleSaveServicio = async (payload) => {
+    setModalServicio({ abierto: false, item: null });
+    mostrarAviso('info', 'Guardando servicio...');
+    try {
+      if (payload.id) {
+        setServicios((list) =>
+          list.map((s) => (s.id === payload.id ? { ...s, ...payload } : s))
+        );
+        await sendSheetsAction('servicios', 'update', payload);
+      } else {
+        const nuevoServicio = {
+          ...payload,
+          id: `srv_${Date.now()}`,
+        };
+        setServicios((list) => [...list, nuevoServicio]);
+        await sendSheetsAction('servicios', 'insert', nuevoServicio);
+      }
+      mostrarAviso('ok', 'Servicio guardado');
+    } catch (e) {
+      mostrarAviso('error', 'Error al guardar servicio');
+      cargarDatos();
     }
-  });
+  };
 
-  gastosPersonales.forEach((g) => {
-    if (g.activo && Number(g.dia_pago) === diaSeleccionado) {
-      eventosDelDia.push({
-        tipo: 'personal',
-        titulo: `Pago personal: ${g.nombre}`,
-        detalle: `$${Number(g.monto).toLocaleString('es-CO')} • ${
-          g.pagado_este_mes ? 'Ya pagado este mes' : 'Pendiente de pago'
-        }`,
-        color: g.pagado_este_mes ? '#10b981' : '#f59e0b',
-      });
-    }
-  });
+  const handleRenovarCiclo = (servicio, miembrosServ) => {
+    const nuevoAnio = new Date().getFullYear() + 1;
+    setConfirmModal({
+      abierto: true,
+      titulo: `Renovar ciclo ${nuevoAnio}`,
+      mensaje: `Se creará el periodo ${nuevoAnio} para los ${miembrosServ.length} cupos de ${servicio.nombre} manteniendo sus cuotas actuales, todos marcados como pendientes.`,
+      textoConfirmar: `Crear ciclo ${nuevoAnio}`,
+      colorBoton: '#10b981',
+      onConfirm: async () => {
+        mostrarAviso('info', `Creando ciclo ${nuevoAnio}...`);
+        try {
+          await Promise.all(
+            miembrosServ.map((m, idx) =>
+              sendSheetsAction('pagos_anuales', 'insert', {
+                id: `p_${Date.now()}_${idx}`,
+                miembro_id: m.id,
+                anio: nuevoAnio,
+                pagado: false,
+                monto: m.pago?.monto || 0,
+              })
+            )
+          );
+          await cargarDatos();
+          mostrarAviso('ok', `Ciclo ${nuevoAnio} creado`);
+        } catch (e) {
+          mostrarAviso('error', 'Error al renovar ciclo');
+        }
+      },
+    });
+  };
 
   return (
     <div
       style={{
-        maxWidth: 460,
-        margin: '0 auto',
-        padding: '16px 14px 80px',
-        fontFamily: 'system-ui, -apple-system, sans-serif',
-        color: '#f8fafc',
-        background: '#090d16',
         minHeight: '100vh',
+        backgroundColor: '#09090b',
+        backgroundImage:
+          'radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14), transparent 55%)',
+        color: '#f4f4f5',
+        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
       }}
     >
-      {/* Encabezado */}
       <div
         style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 14,
+          maxWidth: 480,
+          margin: '0 auto',
+          paddingTop: 'max(16px, env(safe-area-inset-top))',
+          paddingBottom: 'calc(40px + env(safe-area-inset-bottom))',
+          paddingLeft: 14,
+          paddingRight: 14,
+          boxSizing: 'border-box',
         }}
       >
-        <div>
-          <h1 style={{ margin: 0, fontSize: 19, fontWeight: 700 }}>
-            Control Financiero
-          </h1>
-          <p style={{ margin: '2px 0 0', fontSize: 12, color: '#94a3b8' }}>
-            Respaldado en Google Sheets
-          </p>
-        </div>
-        <button
-          onClick={cargarDatos}
+        {/* Encabezado Ejecutivo Black Leg */}
+        <div
           style={{
-            background: '#1e293b',
-            border: '1px solid #334155',
-            borderRadius: 8,
-            padding: 8,
-            color: '#38bdf8',
-            cursor: 'pointer',
-          }}
-          title="Recargar desde Sheets"
-        >
-          <RefreshCw size={16} />
-        </button>
-      </div>
-
-      {/* Selector de pestañas */}
-      <div
-        style={{
-          display: 'flex',
-          background: '#0f172a',
-          padding: 4,
-          borderRadius: 12,
-          border: '1px solid #1e293b',
-          marginBottom: 16,
-        }}
-      >
-        <button
-          onClick={() => setVistaActiva('personales')}
-          style={{
-            flex: 1,
-            padding: '8px 6px',
-            borderRadius: 8,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            background: vistaActiva === 'personales' ? '#1e293b' : 'transparent',
-            color: vistaActiva === 'personales' ? '#38bdf8' : '#64748b',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 16,
+            paddingBottom: 14,
+            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
           }}
         >
-          Mis Gastos
-        </button>
-        <button
-          onClick={() => setVistaActiva('lista')}
-          style={{
-            flex: 1,
-            padding: '8px 6px',
-            borderRadius: 8,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            background: vistaActiva === 'lista' ? '#1e293b' : 'transparent',
-            color: vistaActiva === 'lista' ? '#38bdf8' : '#64748b',
-          }}
-        >
-          Suscripciones
-        </button>
-        <button
-          onClick={() => setVistaActiva('calendario')}
-          style={{
-            flex: 1,
-            padding: '8px 6px',
-            borderRadius: 8,
-            fontSize: 12,
-            fontWeight: 600,
-            cursor: 'pointer',
-            border: 'none',
-            background: vistaActiva === 'calendario' ? '#1e293b' : 'transparent',
-            color: vistaActiva === 'calendario' ? '#38bdf8' : '#64748b',
-          }}
-        >
-          Calendario
-        </button>
-      </div>
-
-      {/* VISTA 1: GASTOS PERSONALES */}
-      {vistaActiva === 'personales' && (
-        <>
-          <div
-            style={{
-              background: '#0f172a',
-              border: '1px solid #1e293b',
-              borderRadius: 14,
-              padding: 14,
-              marginBottom: 18,
-            }}
-          >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
             <div
               style={{
+                width: 42,
+                height: 42,
+                borderRadius: 12,
+                background: '#121216',
+                border: '1px solid rgba(255, 255, 255, 0.12)',
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: 10,
+                justifyContent: 'center',
+                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
+                flexShrink: 0,
               }}
             >
-              <span
-                style={{
-                  fontSize: 11,
-                  textTransform: 'uppercase',
-                  color: '#94a3b8',
-                  letterSpacing: 0.5,
-                  fontWeight: 600,
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                <ShieldCheck size={14} color="#38bdf8" /> Compromisos Obligatorios
-              </span>
-              <button
-                onClick={() => abrirModalGasto()}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 4,
-                  background: '#1e293b',
-                  border: '1px solid #334155',
-                  color: '#38bdf8',
-                  padding: '4px 8px',
-                  borderRadius: 8,
-                  fontSize: 11,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <Plus size={13} /> Nuevo Gasto
-              </button>
+              <BlackLegEmblem />
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 10,
-              }}
-            >
-              <div
+            <div>
+              <h1
                 style={{
-                  background: '#090d16',
-                  padding: 10,
-                  borderRadius: 10,
-                  border: '1px solid #1e293b',
+                  margin: 0,
+                  fontSize: 18,
+                  fontWeight: 800,
+                  letterSpacing: 0.4,
+                  color: '#f4f4f5',
                 }}
               >
-                <span style={{ fontSize: 10, color: '#64748b', display: 'block' }}>
-                  Total Activo / Mes
-                </span>
-                <span style={{ fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
-                  ${totalGastosActivosMes.toLocaleString('es-CO')}
-                </span>
-              </div>
-              <div
-                style={{
-                  background: '#090d16',
-                  padding: 10,
-                  borderRadius: 10,
-                  border: '1px solid #1e293b',
-                }}
-              >
-                <span style={{ fontSize: 10, color: '#64748b', display: 'block' }}>
-                  Falta por Pagar
-                </span>
-                <span
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: totalGastosPendientesMes > 0 ? '#f59e0b' : '#10b981',
-                  }}
-                >
-                  ${totalGastosPendientesMes.toLocaleString('es-CO')}
-                </span>
-              </div>
+                BLACK LEG <span style={{ color: '#38bdf8' }}>·</span> FINANZAS
+              </h1>
+              <p style={{ margin: '2px 0 0', fontSize: 11, color: '#a1a1aa' }}>
+                {cargando
+                  ? 'Sincronizando con Google Sheets...'
+                  : 'Mr. Prince · Gestión Personal'}
+              </p>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {gastosPersonales.map((g) => (
-              <div
-                key={g.id}
-                style={{
-                  background: !g.activo
-                    ? '#090d16'
-                    : g.pagado_este_mes
-                    ? '#0f172a'
-                    : '#1e140a',
-                  border: !g.activo
-                    ? '1px dashed #334155'
-                    : g.pagado_este_mes
-                    ? '1px solid #1e293b'
-                    : '1px solid #78350f',
-                  borderRadius: 12,
-                  padding: '12px 14px',
-                  opacity: g.activo ? 1 : 0.65,
-                }}
-              >
-                <div
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                  }}
-                >
-                  <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <h3 style={{ margin: 0, fontSize: 14, fontWeight: 600, color: '#fff' }}>
-                        {g.nombre}
-                      </h3>
-                      {!g.activo && (
-                        <span
-                          style={{
-                            fontSize: 9,
-                            background: '#1e293b',
-                            color: '#94a3b8',
-                            padding: '1px 5px',
-                            borderRadius: 4,
-                          }}
-                        >
-                          Pausado
-                        </span>
-                      )}
-                    </div>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        color: '#94a3b8',
-                        display: 'block',
-                        marginTop: 2,
-                      }}
-                    >
-                      ${Number(g.monto).toLocaleString('es-CO')} • Día límite:{' '}
-                      <strong>{g.dia_pago} de cada mes</strong>
-                    </span>
-                    {g.notas && (
-                      <span
-                        style={{
-                          fontSize: 10,
-                          color: '#64748b',
-                          display: 'block',
-                          marginTop: 3,
-                        }}
-                      >
-                        {g.notas}
-                      </span>
-                    )}
-                  </div>
+          <button
+            type="button"
+            onClick={cargarDatos}
+            disabled={cargando}
+            aria-label="Sincronizar datos"
+            style={{
+              background: '#121216',
+              border: '1px solid rgba(255, 255, 255, 0.1)',
+              borderRadius: 12,
+              minWidth: 44,
+              minHeight: 44,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: '#38bdf8',
+              cursor: 'pointer',
+              opacity: cargando ? 0.6 : 1,
+            }}
+          >
+            <RefreshCw size={18} />
+          </button>
+        </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <button
-                      onClick={() => toggleActivoGastoPersonal(g)}
-                      style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: g.activo ? '#10b981' : '#64748b',
-                        cursor: 'pointer',
-                        padding: 4,
-                      }}
-                      title={g.activo ? 'Desactivar gasto' : 'Activar gasto'}
-                    >
-                      {g.activo ? <ToggleRight size={22} /> : <ToggleLeft size={22} />}
-                    </button>
-                    <button
-                      onClick={() => abrirModalGasto(g)}
-                      style={{
-                        background: '#1e293b',
-                        border: 'none',
-                        color: '#94a3b8',
-                        borderRadius: 6,
-                        padding: 6,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Edit2 size={13} />
-                    </button>
-                    <button
-                      onClick={() => eliminarGastoPersonal(g.id)}
-                      style={{
-                        background: '#1e293b',
-                        border: 'none',
-                        color: '#ef4444',
-                        borderRadius: 6,
-                        padding: 6,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                    {g.activo && (
-                      <button
-                        onClick={() => togglePagoGastoPersonal(g)}
-                        style={{
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 4,
-                          padding: '6px 10px',
-                          borderRadius: 6,
-                          fontSize: 11,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          background: g.pagado_este_mes ? '#064e3b' : '#f59e0b',
-                          color: g.pagado_este_mes ? '#6ee7b7' : '#090d16',
-                          border: 'none',
-                        }}
-                      >
-                        {g.pagado_este_mes ? (
-                          <CheckCircle2 size={13} />
-                        ) : (
-                          <XCircle size={13} />
-                        )}
-                        {g.pagado_este_mes ? 'Pagado' : 'Por pagar'}
-                      </button>
-                    )}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </>
-      )}
-
-      {/* VISTA 2: SUSCRIPCIONES */}
-      {vistaActiva === 'lista' && (
-        <>
+        {/* Banner de Alerta Automática (<= 5 días) */}
+        {!cargando && alertas5Dias.length > 0 && (
           <div
             style={{
-              background: '#0f172a',
-              border: '1px solid #1e293b',
+              background: 'rgba(234, 179, 8, 0.08)',
+              border: '1px solid rgba(234, 179, 8, 0.35)',
               borderRadius: 14,
-              padding: 14,
-              marginBottom: 20,
+              padding: '10px 12px',
+              marginBottom: 14,
             }}
           >
             <div
@@ -814,1073 +590,203 @@ function App() {
                 display: 'flex',
                 alignItems: 'center',
                 gap: 6,
-                fontSize: 11,
-                textTransform: 'uppercase',
-                color: '#94a3b8',
-                letterSpacing: 0.5,
-                marginBottom: 10,
-                fontWeight: 600,
+                fontSize: 12,
+                fontWeight: 700,
+                color: '#facc15',
+                marginBottom: 6,
               }}
             >
-              <DollarSign size={14} color="#10b981" /> Fondo anual global (ambas cuentas)
+              <BellRing size={14} /> Próximos vencimientos (≤ 5 días)
             </div>
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: '1fr 1fr',
-                gap: 10,
-              }}
-            >
-              <div
-                style={{
-                  background: '#090d16',
-                  padding: 10,
-                  borderRadius: 10,
-                  border: '1px solid #1e293b',
-                }}
-              >
-                <span style={{ fontSize: 10, color: '#64748b', display: 'block' }}>
-                  Ya recaudado
-                </span>
-                <span style={{ fontSize: 16, fontWeight: 700, color: '#10b981' }}>
-                  ${totalAportadoEnCaja.toLocaleString('es-CO')}
-                </span>
-              </div>
-              <div
-                style={{
-                  background: '#090d16',
-                  padding: 10,
-                  borderRadius: 10,
-                  border: '1px solid #1e293b',
-                }}
-              >
-                <span style={{ fontSize: 10, color: '#64748b', display: 'block' }}>
-                  Pendiente por aportar
-                </span>
-                <span
-                  style={{
-                    fontSize: 16,
-                    fontWeight: 700,
-                    color: saldoPendienteTotal > 0 ? '#f59e0b' : '#64748b',
-                  }}
-                >
-                  ${saldoPendienteTotal.toLocaleString('es-CO')}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {servicios.map((servicio) => {
-            const miembrosServ = datos.filter(
-              (m) => String(m.servicio_id).trim() === String(servicio.id).trim()
-            );
-            const esSpotify = String(servicio.nombre || '').toLowerCase().includes('spotify');
-            const { fechaFormateada, diasRestantes } = calcularCuentaRegresiva(servicio);
-
-            return (
-              <div
-                key={servicio.id}
-                style={{
-                  marginBottom: 26,
-                  background: '#0b1120',
-                  border: '1px solid #1e293b',
-                  borderRadius: 16,
-                  padding: 14,
-                }}
-              >
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+              {alertas5Dias.map((a) => (
                 <div
+                  key={a.id}
                   style={{
                     display: 'flex',
                     justifyContent: 'space-between',
-                    alignItems: 'flex-start',
-                    marginBottom: 10,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <div
-                      style={{
-                        width: 12,
-                        height: 12,
-                        borderRadius: '50%',
-                        background: esSpotify ? '#10b981' : '#ef4444',
-                      }}
-                    ></div>
-                    <div>
-                      <h2
-                        style={{
-                          margin: 0,
-                          fontSize: 17,
-                          fontWeight: 700,
-                          color: '#fff',
-                        }}
-                      >
-                        {servicio.nombre}
-                      </h2>
-                      <span style={{ fontSize: 11, color: '#64748b' }}>
-                        {miembrosServ.length} integrantes • Débito banco: día{' '}
-                        {servicio.dia_corte_banco}
-                      </span>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', gap: 6 }}>
-                    <button
-                      onClick={() => abrirModalServicio(servicio)}
-                      style={{
-                        background: '#1e293b',
-                        border: '1px solid #334155',
-                        color: '#94a3b8',
-                        padding: '6px',
-                        borderRadius: 8,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Settings size={14} />
-                    </button>
-                    <button
-                      onClick={() => abrirModalMiembro(null, servicio.id)}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: 4,
-                        background: '#1e293b',
-                        border: '1px solid #334155',
-                        color: '#38bdf8',
-                        padding: '5px 8px',
-                        borderRadius: 8,
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <Plus size={13} /> Añadir
-                    </button>
-                  </div>
-                </div>
-
-                <div
-                  style={{
-                    background: '#0f172a',
-                    border: '1px solid #1e293b',
-                    borderRadius: 10,
-                    padding: '8px 12px',
-                    marginBottom: 12,
-                    display: 'flex',
                     alignItems: 'center',
-                    justifyContent: 'space-between',
+                    fontSize: 12,
+                    color: '#e4e4e7',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <Clock size={15} color="#38bdf8" />
-                    <span style={{ fontSize: 12, color: '#cbd5e1' }}>
-                      Próximo cobro anual:{' '}
-                      <strong style={{ color: '#fff' }}>{fechaFormateada}</strong>
-                    </span>
-                  </div>
+                  <span>
+                    {a.titulo} ·{' '}
+                    <strong style={{ color: '#eab308', fontVariantNumeric: 'tabular-nums' }}>
+                      {formatBerries(a.monto)}
+                    </strong>
+                  </span>
                   <span
-                    style={{ fontSize: 11, fontWeight: 700, color: '#10b981' }}
+                    style={{
+                      fontSize: 11,
+                      fontWeight: 700,
+                      color: a.vencido ? '#f43f5e' : '#38bdf8',
+                    }}
                   >
-                    Faltan {diasRestantes} días
+                    {a.etiqueta}
                   </span>
                 </div>
+              ))}
+            </div>
+          </div>
+        )}
 
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  {miembrosServ.map((m) => {
-                    const pagado = m.pago?.pagado;
-                    const cuota = m.pago ? Number(m.pago.monto) : 0;
-
-                    return (
-                      <div
-                        key={m.id}
-                        style={{
-                          display: 'flex',
-                          justifyContent: 'space-between',
-                          alignItems: 'center',
-                          padding: '10px 12px',
-                          borderRadius: 10,
-                          background: pagado ? '#090d16' : '#23180c',
-                          border: pagado
-                            ? '1px solid #1e293b'
-                            : '1px solid #78350f',
-                        }}
-                      >
-                        <div>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span
-                              style={{
-                                fontSize: 14,
-                                fontWeight: 600,
-                                color: '#f8fafc',
-                              }}
-                            >
-                              {m.nombre}
-                            </span>
-                            {m.es_propietario && (
-                              <span
-                                style={{
-                                  fontSize: 9,
-                                  background: '#3b82f6',
-                                  padding: '1px 5px',
-                                  borderRadius: 4,
-                                  color: '#fff',
-                                  fontWeight: 600,
-                                }}
-                              >
-                                Tú
-                              </span>
-                            )}
-                          </div>
-                          <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                            Cuota anual:{' '}
-                            <strong style={{ color: '#cbd5e1' }}>
-                              ${cuota.toLocaleString('es-CO')}
-                            </strong>
-                          </span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          {!m.es_propietario && !pagado && m.telefono && (
-                            <a
-                              href={`https://wa.me/57${String(m.telefono).replace(
-                                /\D/g,
-                                ''
-                              )}?text=Hola%20${encodeURIComponent(
-                                m.nombre
-                              )},%20te%20recuerdo%20la%20cuota%20anual%20de%20${encodeURIComponent(
-                                servicio.nombre
-                              )}%20por%20$${cuota.toLocaleString('es-CO')}.`}
-                              target="_blank"
-                              rel="noreferrer"
-                              style={{
-                                padding: 6,
-                                background: '#1e293b',
-                                borderRadius: 6,
-                                display: 'flex',
-                                color: '#10b981',
-                                textDecoration: 'none',
-                              }}
-                            >
-                              <Smartphone size={14} />
-                            </a>
-                          )}
-                          <button
-                            onClick={() => abrirModalMiembro(m)}
-                            style={{
-                              padding: 6,
-                              background: '#1e293b',
-                              border: 'none',
-                              borderRadius: 6,
-                              color: '#94a3b8',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <Edit2 size={13} />
-                          </button>
-                          {!m.es_propietario && (
-                            <button
-                              onClick={() => eliminarMiembro(m.id)}
-                              style={{
-                                padding: 6,
-                                background: '#1e293b',
-                                border: 'none',
-                                borderRadius: 6,
-                                color: '#ef4444',
-                                cursor: 'pointer',
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => togglePagoSuscripcion(m)}
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: 4,
-                              padding: '6px 10px',
-                              borderRadius: 6,
-                              fontSize: 11,
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              background: pagado ? '#064e3b' : '#f59e0b',
-                              color: pagado ? '#6ee7b7' : '#090d16',
-                              border: 'none',
-                            }}
-                          >
-                            {pagado ? (
-                              <CheckCircle2 size={13} />
-                            ) : (
-                              <XCircle size={13} />
-                            )}
-                            {pagado
-                              ? 'Al día'
-                              : m.es_propietario
-                              ? 'Apartar'
-                              : 'Cobrar'}
-                          </button>
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            );
-          })}
-        </>
-      )}
-
-      {/* VISTA 3: CALENDARIO */}
-      {vistaActiva === 'calendario' && (
-        <div>
+        {/* Notificación flotante de sincronización */}
+        {estadoSync && (
           <div
             style={{
               display: 'flex',
-              justifyContent: 'space-between',
               alignItems: 'center',
-              background: '#0f172a',
-              padding: '12px 16px',
-              borderRadius: 14,
-              border: '1px solid #1e293b',
-              marginBottom: 16,
+              gap: 8,
+              padding: '10px 14px',
+              borderRadius: 12,
+              marginBottom: 14,
+              fontSize: 13,
+              fontWeight: 600,
+              background:
+                estadoSync.tipo === 'error'
+                  ? '#2e0b14'
+                  : estadoSync.tipo === 'ok'
+                  ? '#064e3b'
+                  : '#121216',
+              color:
+                estadoSync.tipo === 'error'
+                  ? '#fecdd3'
+                  : estadoSync.tipo === 'ok'
+                  ? '#6ee7b7'
+                  : '#38bdf8',
+              border:
+                estadoSync.tipo === 'error'
+                  ? '1px solid #f43f5e'
+                  : estadoSync.tipo === 'ok'
+                  ? '1px solid #10b981'
+                  : '1px solid rgba(56, 189, 248, 0.35)',
             }}
           >
-            <button
-              onClick={() => cambiarMes(-1)}
-              style={{
-                background: '#1e293b',
-                border: 'none',
-                color: '#f8fafc',
-                padding: 6,
-                borderRadius: 8,
-                cursor: 'pointer',
-              }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span style={{ fontSize: 15, fontWeight: 700 }}>
-              {nombresMeses[mesCal]} {anioCal}
-            </span>
-            <button
-              onClick={() => cambiarMes(1)}
-              style={{
-                background: '#1e293b',
-                border: 'none',
-                color: '#f8fafc',
-                padding: 6,
-                borderRadius: 8,
-                cursor: 'pointer',
-              }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-
-          <div
-            style={{
-              background: '#0f172a',
-              borderRadius: 14,
-              border: '1px solid #1e293b',
-              padding: 12,
-              marginBottom: 18,
-            }}
-          >
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                textAlign: 'center',
-                fontSize: 11,
-                color: '#64748b',
-                fontWeight: 600,
-                marginBottom: 8,
-              }}
-            >
-              <span>Do</span>
-              <span>Lu</span>
-              <span>Ma</span>
-              <span>Mi</span>
-              <span>Ju</span>
-              <span>Vi</span>
-              <span>Sá</span>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(7, 1fr)',
-                gap: 4,
-              }}
-            >
-              {Array.from({ length: primerDiaSemana }).map((_, i) => (
-                <div key={`vacio-${i}`} style={{ height: 42 }}></div>
-              ))}
-
-              {Array.from({ length: diasEnMes }).map((_, i) => {
-                const dia = i + 1;
-                const esSeleccionado = dia === diaSeleccionado;
-
-                const tieneBanco = servicios.some(
-                  (s) => Number(s.dia_corte_banco) === dia
-                );
-                const tienePersonal = gastosPersonales.some(
-                  (g) => g.activo && Number(g.dia_pago) === dia
-                );
-
-                return (
-                  <button
-                    key={dia}
-                    onClick={() => setDiaSeleccionado(dia)}
-                    style={{
-                      height: 42,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      borderRadius: 8,
-                      border: esSeleccionado
-                        ? '1px solid #38bdf8'
-                        : '1px solid transparent',
-                      background: esSeleccionado ? '#1e293b' : 'transparent',
-                      color: '#f8fafc',
-                      fontSize: 12,
-                      fontWeight: esSeleccionado ? 700 : 500,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span>{dia}</span>
-                    <div style={{ display: 'flex', gap: 2, marginTop: 2 }}>
-                      {tienePersonal && (
-                        <span
-                          style={{
-                            width: 4,
-                            height: 4,
-                            borderRadius: '50%',
-                            background: '#38bdf8',
-                          }}
-                        ></span>
-                      )}
-                      {tieneBanco && (
-                        <span
-                          style={{
-                            width: 4,
-                            height: 4,
-                            borderRadius: '50%',
-                            background: '#ef4444',
-                          }}
-                        ></span>
-                      )}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div
-            style={{
-              background: '#0f172a',
-              borderRadius: 14,
-              border: '1px solid #1e293b',
-              padding: 14,
-            }}
-          >
-            <h4 style={{ margin: '0 0 10px', fontSize: 13, color: '#94a3b8' }}>
-              Compromisos para el {diaSeleccionado} de {nombresMeses[mesCal]}:
-            </h4>
-            {eventosDelDia.length === 0 ? (
-              <p style={{ margin: 0, fontSize: 12, color: '#64748b' }}>
-                Sin pagos ni cobros para este día.
-              </p>
+            {estadoSync.tipo === 'error' ? (
+              <AlertCircle size={16} />
             ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                {eventosDelDia.map((ev, idx) => (
-                  <div
-                    key={idx}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'flex-start',
-                      gap: 10,
-                      padding: 10,
-                      background: '#090d16',
-                      borderRadius: 8,
-                      borderLeft: `3px solid ${ev.color}`,
-                    }}
-                  >
-                    <CreditCard size={16} color={ev.color} />
-                    <div>
-                      <strong
-                        style={{
-                          fontSize: 13,
-                          display: 'block',
-                          color: '#f8fafc',
-                        }}
-                      >
-                        {ev.titulo}
-                      </strong>
-                      <span style={{ fontSize: 11, color: '#94a3b8' }}>
-                        {ev.detalle}
-                      </span>
-                    </div>
-                  </div>
-                ))}
-              </div>
+              <CheckCircle2 size={16} />
             )}
+            {estadoSync.texto}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* MODAL GASTO PERSONAL */}
-      {modalGasto && (
+        {/* Navegación principal */}
         <div
           style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.75)',
             display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            zIndex: 50,
+            background: '#121216',
+            padding: 4,
+            borderRadius: 14,
+            border: '1px solid rgba(255, 255, 255, 0.08)',
+            marginBottom: 18,
+            gap: 4,
           }}
         >
-          <div
-            style={{
-              background: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: 16,
-              padding: 20,
-              width: '100%',
-              maxWidth: 360,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 14,
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                {gastoEdicion ? 'Editar Gasto Personal' : 'Nuevo Gasto Personal'}
-              </h3>
+          {[
+            { id: 'personales', label: 'Mis Gastos' },
+            { id: 'lista', label: 'Suscripciones' },
+            { id: 'calendario', label: 'Calendario' },
+          ].map((tab) => {
+            const activa = vistaActiva === tab.id;
+            return (
               <button
-                onClick={() => setModalGasto(false)}
+                key={tab.id}
+                type="button"
+                onClick={() => setVistaActiva(tab.id)}
                 style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
+                  flex: 1,
+                  minHeight: 42,
+                  borderRadius: 10,
+                  fontSize: 13,
+                  fontWeight: 700,
                   cursor: 'pointer',
+                  border: 'none',
+                  background: activa ? '#2563eb' : 'transparent',
+                  color: activa ? '#ffffff' : '#a1a1aa',
+                  boxShadow: activa ? '0 4px 12px rgba(37, 99, 235, 0.3)' : 'none',
                 }}
               >
-                <X size={18} />
+                {tab.label}
               </button>
-            </div>
-            <form
-              onSubmit={guardarGastoPersonal}
-              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Nombre del gasto
-                </label>
-                <input
-                  type="text"
-                  value={gastoNombre}
-                  onChange={(e) => setGastoNombre(e.target.value)}
-                  placeholder="Ej. Salud y Pensión"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Monto mensual (COP)
-                </label>
-                <input
-                  type="number"
-                  value={gastoMonto}
-                  onChange={(e) => setGastoMonto(e.target.value)}
-                  placeholder="Ej. 500000"
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Día límite de pago al mes (1 al 31)
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={gastoDia}
-                  onChange={(e) => setGastoDia(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Notas
-                </label>
-                <input
-                  type="text"
-                  value={gastoNotas}
-                  onChange={(e) => setGastoNotas(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <input
-                  type="checkbox"
-                  id="chkGasto"
-                  checked={gastoActivo}
-                  onChange={(e) => setGastoActivo(e.target.checked)}
-                />
-                <label htmlFor="chkGasto" style={{ fontSize: 12, color: '#cbd5e1' }}>
-                  Gasto activo actualmente
-                </label>
-              </div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setModalGasto(false)}
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#1e293b',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#94a3b8',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#10b981',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#090d16',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                  }}
-                >
-                  <Save size={15} /> Guardar
-                </button>
-              </div>
-            </form>
-          </div>
+            );
+          })}
         </div>
-      )}
 
-      {/* MODAL MIEMBRO */}
-      {modalMiembro && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.75)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            zIndex: 50,
-          }}
-        >
-          <div
-            style={{
-              background: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: 16,
-              padding: 20,
-              width: '100%',
-              maxWidth: 360,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 14,
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                {miembroEdicion ? 'Editar integrante' : 'Nuevo integrante'}
-              </h3>
-              <button
-                onClick={() => setModalMiembro(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form
-              onSubmit={guardarMiembro}
-              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Nombre
-                </label>
-                <input
-                  type="text"
-                  value={formNombre}
-                  onChange={(e) => setFormNombre(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Teléfono
-                </label>
-                <input
-                  type="tel"
-                  value={formTelefono}
-                  onChange={(e) => setFormTelefono(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Cuota anual (COP)
-                </label>
-                <input
-                  type="number"
-                  value={formMontoAnual}
-                  onChange={(e) => setFormMontoAnual(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setModalMiembro(false)}
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#1e293b',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#94a3b8',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#10b981',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#090d16',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Save size={15} /> Guardar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        {/* Vistas */}
+        {vistaActiva === 'personales' && (
+          <PersonalExpensesTab
+            gastos={gastosPersonales}
+            onNuevoGasto={() => setModalGasto({ abierto: true, item: null })}
+            onEditarGasto={(item) => setModalGasto({ abierto: true, item })}
+            onEliminarGasto={handleEliminarGasto}
+            onTogglePago={handleTogglePagoGasto}
+            onToggleActivo={handleToggleActivoGasto}
+            onReiniciarMes={handleReiniciarMes}
+          />
+        )}
 
-      {/* MODAL SERVICIO */}
-      {modalServicio && (
-        <div
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            background: 'rgba(0,0,0,0.75)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 16,
-            zIndex: 50,
-          }}
-        >
-          <div
-            style={{
-              background: '#0f172a',
-              border: '1px solid #334155',
-              borderRadius: 16,
-              padding: 20,
-              width: '100%',
-              maxWidth: 360,
-            }}
-          >
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                alignItems: 'center',
-                marginBottom: 14,
-              }}
-            >
-              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-                Ajustar: {servicioEdicion?.nombre}
-              </h3>
-              <button
-                onClick={() => setModalServicio(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: '#94a3b8',
-                  cursor: 'pointer',
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            <form
-              onSubmit={guardarServicio}
-              style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-            >
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Fecha renovación anual
-                </label>
-                <input
-                  type="date"
-                  value={formFechaRenovacion}
-                  onChange={(e) => setFormFechaRenovacion(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div>
-                <label
-                  style={{
-                    fontSize: 12,
-                    color: '#94a3b8',
-                    display: 'block',
-                    marginBottom: 4,
-                  }}
-                >
-                  Día débito mensual banco
-                </label>
-                <input
-                  type="number"
-                  min="1"
-                  max="31"
-                  value={formDiaCorteBanco}
-                  onChange={(e) => setFormDiaCorteBanco(e.target.value)}
-                  required
-                  style={{
-                    width: '100%',
-                    padding: '8px 10px',
-                    borderRadius: 8,
-                    background: '#090d16',
-                    border: '1px solid #334155',
-                    color: '#fff',
-                    fontSize: 13,
-                    boxSizing: 'border-box',
-                  }}
-                />
-              </div>
-              <div style={{ display: 'flex', gap: 10, marginTop: 10 }}>
-                <button
-                  type="button"
-                  onClick={() => setModalServicio(false)}
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#1e293b',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#94a3b8',
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                  }}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  style={{
-                    flex: 1,
-                    padding: 10,
-                    background: '#10b981',
-                    border: 'none',
-                    borderRadius: 8,
-                    color: '#090d16',
-                    fontSize: 13,
-                    fontWeight: 700,
-                    cursor: 'pointer',
-                  }}
-                >
-                  <Save size={15} /> Guardar
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+        {vistaActiva === 'lista' && (
+          <SubscriptionsTab
+            servicios={servicios}
+            datos={datos}
+            onNuevoServicio={() => setModalServicio({ abierto: true, item: null })}
+            onEditarServicio={(item) => setModalServicio({ abierto: true, item })}
+            onNuevoMiembro={(servicioId) =>
+              setModalMiembro({ abierto: true, item: null, servicioId })
+            }
+            onEditarMiembro={(item) =>
+              setModalMiembro({ abierto: true, item, servicioId: item.servicio_id })
+            }
+            onEliminarMiembro={handleEliminarMiembro}
+            onTogglePago={handleTogglePagoSuscripcion}
+            onRenovarCiclo={handleRenovarCiclo}
+          />
+        )}
+
+        {vistaActiva === 'calendario' && (
+          <CalendarTab
+            servicios={servicios}
+            gastosPersonales={gastosPersonales}
+          />
+        )}
+
+        {/* Modales */}
+        <GastoModal
+          abierto={modalGasto.abierto}
+          gastoEdicion={modalGasto.item}
+          onClose={() => setModalGasto({ abierto: false, item: null })}
+          onSave={handleSaveGasto}
+        />
+
+        <MiembroModal
+          abierto={modalMiembro.abierto}
+          miembroEdicion={modalMiembro.item}
+          servicioIdDefecto={modalMiembro.servicioId}
+          onClose={() =>
+            setModalMiembro({ abierto: false, item: null, servicioId: '' })
+          }
+          onSave={handleSaveMiembro}
+        />
+
+        <ServicioModal
+          abierto={modalServicio.abierto}
+          servicioEdicion={modalServicio.item}
+          onClose={() => setModalServicio({ abierto: false, item: null })}
+          onSave={handleSaveServicio}
+        />
+
+        <ConfirmModal
+          abierto={confirmModal.abierto}
+          titulo={confirmModal.titulo}
+          mensaje={confirmModal.mensaje}
+          textoConfirmar={confirmModal.textoConfirmar}
+          colorBoton={confirmModal.colorBoton}
+          onClose={() => setConfirmModal((c) => ({ ...c, abierto: false }))}
+          onConfirm={confirmModal.onConfirm}
+        />
+      </div>
     </div>
   );
 }

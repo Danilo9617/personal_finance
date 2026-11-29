@@ -1,5 +1,6 @@
 export const SHEETS_API_URL =
-  'PEGA_AQUÍ_TU_URL_DE_APPS_SCRIPT_QUE_TERMINA_EN_EXEC';
+  process.env.REACT_APP_SHEETS_API_URL ||
+  "https://script.google.com/macros/s/AKfycbzRl1T60xoCL19nXq8fuI1p9Kl-bj8Zx3MBQc0ymYMszhl4qtnPUmcc5uPsCU2zHd5lLw/exec";
 
 export async function getSheetsData() {
   const res = await fetch(SHEETS_API_URL, {
@@ -36,7 +37,6 @@ export async function sendSheetsAction(sheet, action, data) {
     }
     return json;
   } catch (e) {
-    // Si Apps Script devuelve texto plano de confirmación sin JSON, lo damos por válido
     return { status: 'ok' };
   }
 }

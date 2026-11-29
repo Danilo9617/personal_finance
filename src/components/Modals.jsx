@@ -1,11 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { X, Save, AlertTriangle } from 'lucide-react';
+import { X, Save, AlertTriangle, Shield } from 'lucide-react';
 
 const overlayStyle = {
   position: 'fixed',
   inset: 0,
-  background: 'rgba(2, 6, 23, 0.82)',
-  backdropFilter: 'blur(4px)',
+  background: 'rgba(4, 4, 6, 0.86)',
+  backdropFilter: 'blur(6px)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -14,23 +14,24 @@ const overlayStyle = {
 };
 
 const cardStyle = {
-  background: '#0f172a',
-  border: '1px solid #334155',
+  background: '#121216',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
   borderRadius: 18,
   padding: 20,
   width: '100%',
   maxWidth: 380,
-  boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
+  boxShadow: '0 24px 48px rgba(0, 0, 0, 0.75)',
+  color: '#f4f4f5',
 };
 
 const inputStyle = {
   width: '100%',
-  minHeight: 42,
+  minHeight: 44,
   padding: '10px 12px',
   borderRadius: 10,
-  background: '#090d16',
-  border: '1px solid #334155',
-  color: '#f8fafc',
+  background: '#09090b',
+  border: '1px solid rgba(255, 255, 255, 0.12)',
+  color: '#f4f4f5',
   fontSize: 14,
   boxSizing: 'border-box',
   outline: 'none',
@@ -39,7 +40,7 @@ const inputStyle = {
 const labelStyle = {
   fontSize: 12,
   fontWeight: 600,
-  color: '#94a3b8',
+  color: '#d4d4d8',
   display: 'block',
   marginBottom: 6,
 };
@@ -85,45 +86,24 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
   return (
     <div style={overlayStyle}>
       <div style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Shield size={18} />
             {gastoEdicion ? 'Editar Obligación' : 'Nueva Obligación Mensual'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              minWidth: 40,
-              minHeight: 40,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', minWidth: 40, minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-        >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
-            <label style={labelStyle}>
-              Concepto (ICETEX, Davivienda, PILA, Celular...)
-            </label>
+            <label style={labelStyle}>Concepto (ICETEX, Davivienda, PILA, Celular...)</label>
             <input
               type="text"
               value={nombre}
@@ -134,15 +114,9 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
             />
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.3fr 1fr',
-              gap: 10,
-            }}
-          >
+          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
             <div>
-              <label style={labelStyle}>Valor mensual (COP)</label>
+              <label style={labelStyle}>Valor mensual (฿)</label>
               <input
                 type="number"
                 value={monto}
@@ -177,22 +151,12 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
             />
           </div>
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 13,
-              color: '#cbd5e1',
-              cursor: 'pointer',
-              minHeight: 36,
-            }}
-          >
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#d4d4d8', cursor: 'pointer', minHeight: 36 }}>
             <input
               type="checkbox"
               checked={activo}
               onChange={(e) => setActivo(e.target.checked)}
-              style={{ width: 18, height: 18 }}
+              style={{ width: 18, height: 18, accentColor: '#2563eb' }}
             />
             Activo en el presupuesto de este mes
           </label>
@@ -201,37 +165,13 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
             <button
               type="button"
               onClick={onClose}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#1e293b',
-                border: 'none',
-                borderRadius: 10,
-                color: '#cbd5e1',
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#1c1c22', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: 10, color: '#d4d4d8', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#10b981',
-                border: 'none',
-                borderRadius: 10,
-                color: '#090d16',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#2563eb', border: 'none', borderRadius: 10, color: '#ffffff', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Save size={16} /> Guardar
             </button>
@@ -242,13 +182,7 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
   );
 }
 
-export function MiembroModal({
-  abierto,
-  miembroEdicion,
-  servicioIdDefecto,
-  onClose,
-  onSave,
-}) {
+export function MiembroModal({ abierto, miembroEdicion, servicioIdDefecto, onClose, onSave }) {
   const [nombre, setNombre] = useState('');
   const [telefono, setTelefono] = useState('');
   const [montoAnual, setMontoAnual] = useState('');
@@ -287,41 +221,21 @@ export function MiembroModal({
   return (
     <div style={overlayStyle}>
       <div style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-            {miembroEdicion ? 'Editar Integrante' : 'Nuevo Integrante'}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#38bdf8' }}>
+            {miembroEdicion ? 'Editar Integrante' : 'Nuevo Cupo en Suscripción'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              minWidth: 40,
-              minHeight: 40,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', minWidth: 40, minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-        >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={labelStyle}>Nombre</label>
             <input
@@ -335,7 +249,7 @@ export function MiembroModal({
           </div>
 
           <div>
-            <label style={labelStyle}>Cuota anual asignada (COP)</label>
+            <label style={labelStyle}>Cuota anual (฿)</label>
             <input
               type="number"
               value={montoAnual}
@@ -347,7 +261,7 @@ export function MiembroModal({
           </div>
 
           <div>
-            <label style={labelStyle}>WhatsApp (10 dígitos, opcional)</label>
+            <label style={labelStyle}>WhatsApp (10 dígitos)</label>
             <input
               type="tel"
               value={telefono}
@@ -357,61 +271,27 @@ export function MiembroModal({
             />
           </div>
 
-          <label
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 10,
-              fontSize: 13,
-              color: '#cbd5e1',
-              cursor: 'pointer',
-              minHeight: 36,
-            }}
-          >
+          <label style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 13, color: '#d4d4d8', cursor: 'pointer', minHeight: 36 }}>
             <input
               type="checkbox"
               checked={esPropietario}
               onChange={(e) => setEsPropietario(e.target.checked)}
-              style={{ width: 18, height: 18 }}
+              style={{ width: 18, height: 18, accentColor: '#2563eb' }}
             />
-            Es mi propio cupo (Administrador)
+            Es mi propio cupo (Titular)
           </label>
 
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
             <button
               type="button"
               onClick={onClose}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#1e293b',
-                border: 'none',
-                borderRadius: 10,
-                color: '#cbd5e1',
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#1c1c22', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: 10, color: '#d4d4d8', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#10b981',
-                border: 'none',
-                borderRadius: 10,
-                color: '#090d16',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#2563eb', border: 'none', borderRadius: 10, color: '#ffffff', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Save size={16} /> Guardar
             </button>
@@ -462,43 +342,21 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
   return (
     <div style={overlayStyle}>
       <div style={cardStyle}>
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            marginBottom: 16,
-          }}
-        >
-          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>
-            {servicioEdicion
-              ? `Configurar ${servicioEdicion.nombre}`
-              : 'Nueva Suscripción Compartida'}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#38bdf8' }}>
+            {servicioEdicion ? `Configurar ${servicioEdicion.nombre}` : 'Nueva Suscripción'}
           </h3>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            style={{
-              background: 'transparent',
-              border: 'none',
-              color: '#94a3b8',
-              cursor: 'pointer',
-              minWidth: 40,
-              minHeight: 40,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
+            style={{ background: 'transparent', border: 'none', color: '#a1a1aa', cursor: 'pointer', minWidth: 40, minHeight: 40, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
           >
             <X size={20} />
           </button>
         </div>
 
-        <form
-          onSubmit={handleSubmit}
-          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
-        >
+        <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
           <div>
             <label style={labelStyle}>Nombre del servicio</label>
             <input
@@ -511,15 +369,9 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
             />
           </div>
 
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: '1.3fr 1fr',
-              gap: 10,
-            }}
-          >
+          <div style={{ display: 'grid', gridTemplateColumns: '1.3fr 1fr', gap: 10 }}>
             <div>
-              <label style={labelStyle}>Débito mensual banco (COP)</label>
+              <label style={labelStyle}>Débito mensual banco (฿)</label>
               <input
                 type="number"
                 value={costoMensual}
@@ -558,37 +410,13 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
             <button
               type="button"
               onClick={onClose}
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#1e293b',
-                border: 'none',
-                borderRadius: 10,
-                color: '#cbd5e1',
-                fontSize: 14,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#1c1c22', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: 10, color: '#d4d4d8', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}
             >
               Cancelar
             </button>
             <button
               type="submit"
-              style={{
-                flex: 1,
-                minHeight: 44,
-                background: '#10b981',
-                border: 'none',
-                borderRadius: 10,
-                color: '#090d16',
-                fontSize: 14,
-                fontWeight: 700,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-              }}
+              style={{ flex: 1, minHeight: 44, background: '#2563eb', border: 'none', borderRadius: 10, color: '#ffffff', fontSize: 14, fontWeight: 700, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
             >
               <Save size={16} /> Guardar
             </button>
@@ -599,56 +427,26 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
   );
 }
 
-export function ConfirmModal({
-  abierto,
-  titulo,
-  mensaje,
-  textoConfirmar = 'Confirmar',
-  colorBoton = '#ef4444',
-  onClose,
-  onConfirm,
-}) {
+export function ConfirmModal({ abierto, titulo, mensaje, textoConfirmar = 'Confirmar', colorBoton = '#f43f5e', onClose, onConfirm }) {
   if (!abierto) return null;
+
+  const esClaro = colorBoton === '#eab308' || colorBoton === '#10b981';
 
   return (
     <div style={overlayStyle}>
       <div style={{ ...cardStyle, maxWidth: 340 }}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            marginBottom: 10,
-          }}
-        >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
           <AlertTriangle size={20} color={colorBoton} />
           <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700 }}>{titulo}</h3>
         </div>
-        <p
-          style={{
-            margin: '0 0 18px',
-            fontSize: 13,
-            color: '#cbd5e1',
-            lineHeight: 1.5,
-          }}
-        >
+        <p style={{ margin: '0 0 18px', fontSize: 13, color: '#d4d4d8', lineHeight: 1.5 }}>
           {mensaje}
         </p>
         <div style={{ display: 'flex', gap: 10 }}>
           <button
             type="button"
             onClick={onClose}
-            style={{
-              flex: 1,
-              minHeight: 44,
-              background: '#1e293b',
-              border: 'none',
-              borderRadius: 10,
-              color: '#cbd5e1',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            style={{ flex: 1, minHeight: 44, background: '#1c1c22', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: 10, color: '#d4d4d8', fontSize: 13, fontWeight: 600, cursor: 'pointer' }}
           >
             Cancelar
           </button>
@@ -664,7 +462,7 @@ export function ConfirmModal({
               background: colorBoton,
               border: 'none',
               borderRadius: 10,
-              color: colorBoton === '#ef4444' ? '#fff' : '#090d16',
+              color: esClaro ? '#09090b' : '#ffffff',
               fontSize: 13,
               fontWeight: 700,
               cursor: 'pointer',
