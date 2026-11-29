@@ -1,16 +1,22 @@
 {
-  "short_name": "Suscripciones",
-  "name": "Control de Suscripciones",
+  "short_name": "Black Leg",
+  "name": "Black Leg · Finanzas Personales",
   "icons": [
     {
-      "src": "https://cdn-icons-png.flaticon.com/512/9446/9446549.png",
+      "src": "/icon-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "sizes": "192x192 512x512",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
       "purpose": "any maskable"
     }
   ],
-  "start_url": "/",
-  "background_color": "#090d16",
-  "theme_color": "#090d16",
-  "display": "standalone"
+  "start_url": ".",
+  "display": "standalone",
+  "theme_color": "#09090b",
+  "background_color": "#09090b"
 }
