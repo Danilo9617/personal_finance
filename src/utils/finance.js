@@ -32,6 +32,12 @@ export function parseSheetDate(valorFecha) {
   return isNaN(parsed.getTime()) ? null : parsed;
 }
 
+function construirFechaConDia(anio, mes, dia) {
+  const ultimoDia = new Date(anio, mes + 1, 0).getDate();
+  const diaSeguro = Math.min(Math.max(1, Number(dia || 1)), ultimoDia);
+  return new Date(anio, mes, diaSeguro);
+}
+
 export function calcularCuentaRegresiva(servicio, hoy = new Date()) {
   const fechaObjetivo = parseSheetDate(servicio.fecha_renovacion_anual);
   if (!fechaObjetivo) {
@@ -61,26 +67,42 @@ export function getUrgenciaGastoMes(gasto, hoy = new Date()) {
   if (!gasto.activo) return 'pausado';
   if (gasto.pagado_este_mes) return 'pagado';
 
-  const diaHoy = hoy.getDate();
-  const diaPago = Number(gasto.dia_pago || 1);
-  const diff = diaPago - diaHoy;
+  const hoyLimpio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
+  const fechaVencimiento = construirFechaConDia(
+    hoy.getFullYear(),
+    hoy.getMonth(),
+    gasto.dia_pago
+  );
+  const diffDias = Math.ceil(
+    (fechaVencimiento - hoyLimpio) / (1000 * 60 * 60 * 24)
+  );
 
-  if (diff < 0) return 'vencido';
-  if (diff <= 5) return 'proximo';
+  if (diffDias < 0) return 'vencido';
+  if (diffDias <= 5) return 'proximo';
   return 'normal';
 }
 
-export function descargarAlarma5Dias({ titulo, monto, diaMes, fechaExacta, recurrencia = 'MONTHLY' }) {
+export function descargarAlarma5Dias({
+  titulo,
+  monto,
+  diaMes,
+  fechaExacta,
+  recurrencia = 'MONTHLY',
+}) {
   const hoy = new Date();
+  const hoyLimpio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
   let fechaEvento;
 
   if (fechaExacta) {
-    fechaEvento = parseSheetDate(fechaExacta) || hoy;
+    fechaEvento = parseSheetDate(fechaExacta) || hoyLimpio;
   } else {
-    const dia = Number(diaMes || 1);
-    fechaEvento = new Date(hoy.getFullYear(), hoy.getMonth(), dia);
-    if (fechaEvento < new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate())) {
-      fechaEvento = new Date(hoy.getFullYear(), hoy.getMonth() + 1, dia);
+    fechaEvento = construirFechaConDia(hoy.getFullYear(), hoy.getMonth(), diaMes);
+    if (fechaEvento < hoyLimpio) {
+      fechaEvento = construirFechaConDia(
+        hoy.getFullYear(),
+        hoy.getMonth() + 1,
+        diaMes
+      );
     }
   }
 
@@ -89,7 +111,6 @@ export function descargarAlarma5Dias({ titulo, monto, diaMes, fechaExacta, recur
   const m = pad(fechaEvento.getMonth() + 1);
   const d = pad(fechaEvento.getDate());
 
-  // Evento a las 9:00 AM con alarma nativa 5 días antes (P5D)
   const dtStart = `${y}${m}${d}T090000`;
   const dtEnd = `${y}${m}${d}T093000`;
   const uid = `blackleg-${Date.now()}@finanzas.app`;
@@ -104,7 +125,7 @@ export function descargarAlarma5Dias({ titulo, monto, diaMes, fechaExacta, recur
     `DTSTART:${dtStart}`,
     `DTEND:${dtEnd}`,
     `SUMMARY:Pago: ${titulo} (${formatBerries(monto)})`,
-    `DESCRIPTION:Recordatorio automático 5 días antes del vencimiento de ${titulo}.`,
+    `DESCRIPTION:Recordatorio 5 días antes del vencimiento de ${titulo}.`,
     `RRULE:FREQ=${recurrencia}`,
     'BEGIN:VALARM',
     'TRIGGER:-P5D',

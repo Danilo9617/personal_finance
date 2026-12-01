@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RefreshCw, CheckCircle2, AlertCircle, BellRing } from 'lucide-react';
+import './theme.css';
 import { getSheetsData, sendSheetsAction } from './services/sheets';
 import {
   parseSheetBool,
@@ -18,47 +19,30 @@ import {
   ConfirmModal,
 } from './components/Modals';
 
-function BlackLegEmblem() {
-  return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 24 24"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      aria-hidden="true"
-    >
-      {/* Solapa de traje sastre y corbata azul cobalto */}
-      <path
-        d="M5 4L12 14L19 4"
-        stroke="#e4e4e7"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M12 13L10.4 17.5L12 20L13.6 17.5L12 13Z"
-        fill="#38bdf8"
-      />
-      {/* Trazo sutil de ceja en espiral dorada */}
-      <path
-        d="M6.5 8.5C8.5 7 11.2 7.2 12.2 8.7C12.8 9.6 12.1 10.7 11.1 10.6C10.3 10.5 9.9 9.8 10.3 9.2"
-        stroke="#eab308"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 function App() {
   const [datos, setDatos] = useState([]);
   const [servicios, setServicios] = useState([]);
   const [gastosPersonales, setGastosPersonales] = useState([]);
   const [cargando, setCargando] = useState(true);
+  const [ocupadoId, setOcupadoId] = useState(null);
   const [estadoSync, setEstadoSync] = useState(null);
 
-  const [vistaActiva, setVistaActiva] = useState('personales');
+  const [vistaActiva, setVistaActiva] = useState(() => {
+    try {
+      return window.sessionStorage.getItem('blackleg_tab') || 'personales';
+    } catch {
+      return 'personales';
+    }
+  });
+
+  const cambiarVista = (tab) => {
+    setVistaActiva(tab);
+    try {
+      window.sessionStorage.setItem('blackleg_tab', tab);
+    } catch {
+      // Ignorar restricciones de almacenamiento
+    }
+  };
 
   const [modalGasto, setModalGasto] = useState({ abierto: false, item: null });
   const [modalMiembro, setModalMiembro] = useState({
@@ -66,31 +50,37 @@ function App() {
     item: null,
     servicioId: '',
   });
-  const [modalServicio, setModalServicio] = useState({ abierto: false, item: null });
+  const [modalServicio, setModalServicio] = useState({
+    abierto: false,
+    item: null,
+  });
   const [confirmModal, setConfirmModal] = useState({
     abierto: false,
     titulo: '',
     mensaje: '',
     textoConfirmar: 'Confirmar',
-    colorBoton: '#f43f5e',
+    colorBoton: 'var(--accent-danger)',
     onConfirm: () => {},
   });
 
-  const mostrarAviso = (tipo, texto) => {
+  const mostrarAviso = useCallback((tipo, texto) => {
     setEstadoSync({ tipo, texto });
     if (tipo !== 'info') {
-      setTimeout(() => setEstadoSync(null), 3200);
+      window.setTimeout(() => {
+        setEstadoSync((actual) => (actual?.texto === texto ? null : actual));
+      }, 3200);
     }
-  };
+  }, []);
 
   const cargarDatos = useCallback(async () => {
     setCargando(true);
     try {
       const sheets = await getSheetsData();
-
-      const keys = Object.keys(sheets);
+      const keys = Object.keys(sheets || {});
       const getSheet = (name) => {
-        const key = keys.find((k) => k.trim().toLowerCase() === name.toLowerCase());
+        const key = keys.find(
+          (k) => k.trim().toLowerCase() === name.toLowerCase()
+        );
         return key ? sheets[key] : [];
       };
 
@@ -106,7 +96,9 @@ function App() {
         const pagosMiembro = pags.filter(
           (p) => String(p.miembro_id || '').trim().toLowerCase() === idMiembro
         );
-        pagosMiembro.sort((a, b) => (Number(b.anio) || 0) - (Number(a.anio) || 0));
+        pagosMiembro.sort(
+          (a, b) => (Number(b.anio) || 0) - (Number(a.anio) || 0)
+        );
         const pagoAsociado = pagosMiembro[0] || null;
 
         return {
@@ -141,16 +133,15 @@ function App() {
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [mostrarAviso]);
 
   useEffect(() => {
     cargarDatos();
   }, [cargarDatos]);
 
-  // Alertas automáticas a <= 5 días (mensuales y cortes anuales)
   const alertas5Dias = useMemo(() => {
     const hoy = new Date();
-    const diaHoy = hoy.getDate();
+    const hoyLimpio = new Date(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
 
     const personales = gastosPersonales
       .filter((g) => {
@@ -158,14 +149,22 @@ function App() {
         return urg === 'proximo' || urg === 'vencido';
       })
       .map((g) => {
-        const diff = Number(g.dia_pago) - diaHoy;
+        const ultimoDia = new Date(
+          hoy.getFullYear(),
+          hoy.getMonth() + 1,
+          0
+        ).getDate();
+        const diaSeguro = Math.min(Math.max(1, Number(g.dia_pago || 1)), ultimoDia);
+        const fechaVenc = new Date(hoy.getFullYear(), hoy.getMonth(), diaSeguro);
+        const diff = Math.ceil((fechaVenc - hoyLimpio) / (1000 * 60 * 60 * 24));
+
         return {
           id: `gp-${g.id}`,
           titulo: g.nombre,
           monto: g.monto,
           etiqueta:
             diff < 0
-              ? `Venció hace ${Math.abs(diff)}d`
+              ? `Vencido hace ${Math.abs(diff)}d`
               : diff === 0
               ? 'Vence hoy'
               : `En ${diff} ${diff === 1 ? 'día' : 'días'}`,
@@ -195,12 +194,15 @@ function App() {
     return [...personales, ...cortesAnuales];
   }, [gastosPersonales, servicios]);
 
-  // --- ACCIONES GASTOS PERSONALES ---
   const handleTogglePagoGasto = async (gasto) => {
+    if (ocupadoId) return;
     const prev = [...gastosPersonales];
     const nuevoEstado = !gasto.pagado_este_mes;
+    setOcupadoId(gasto.id);
     setGastosPersonales((list) =>
-      list.map((g) => (g.id === gasto.id ? { ...g, pagado_este_mes: nuevoEstado } : g))
+      list.map((g) =>
+        g.id === gasto.id ? { ...g, pagado_este_mes: nuevoEstado } : g
+      )
     );
     mostrarAviso('info', 'Guardando en Sheets...');
     try {
@@ -210,14 +212,19 @@ function App() {
       });
       mostrarAviso('ok', 'Pago actualizado');
     } catch (e) {
+      console.error(e);
       setGastosPersonales(prev);
       mostrarAviso('error', 'Error al guardar, se revirtió el cambio');
+    } finally {
+      setOcupadoId(null);
     }
   };
 
   const handleToggleActivoGasto = async (gasto) => {
+    if (ocupadoId) return;
     const prev = [...gastosPersonales];
     const nuevoActivo = !gasto.activo;
+    setOcupadoId(gasto.id);
     setGastosPersonales((list) =>
       list.map((g) => (g.id === gasto.id ? { ...g, activo: nuevoActivo } : g))
     );
@@ -229,13 +236,17 @@ function App() {
       });
       mostrarAviso('ok', nuevoActivo ? 'Obligación activada' : 'Obligación pausada');
     } catch (e) {
+      console.error(e);
       setGastosPersonales(prev);
       mostrarAviso('error', 'No se pudo actualizar');
+    } finally {
+      setOcupadoId(null);
     }
   };
 
   const handleSaveGasto = async (payload) => {
     setModalGasto({ abierto: false, item: null });
+    setOcupadoId(payload.id || 'nuevo_gasto');
     mostrarAviso('info', 'Guardando obligación...');
     try {
       if (payload.id) {
@@ -258,8 +269,11 @@ function App() {
       }
       mostrarAviso('ok', 'Guardado en Sheets');
     } catch (e) {
+      console.error(e);
       mostrarAviso('error', 'Error al guardar en Sheets');
-      cargarDatos();
+      await cargarDatos();
+    } finally {
+      setOcupadoId(null);
     }
   };
 
@@ -269,17 +283,24 @@ function App() {
       titulo: 'Eliminar obligación',
       mensaje: `¿Seguro que deseas eliminar "${gasto.nombre}"?`,
       textoConfirmar: 'Eliminar',
-      colorBoton: '#f43f5e',
+      colorBoton: 'var(--accent-danger)',
       onConfirm: async () => {
+        if (ocupadoId) return;
         const prev = [...gastosPersonales];
+        setOcupadoId(gasto.id);
         setGastosPersonales((list) => list.filter((g) => g.id !== gasto.id));
         mostrarAviso('info', 'Eliminando...');
         try {
-          await sendSheetsAction('gastos_personales', 'delete', { id: gasto.id });
+          await sendSheetsAction('gastos_personales', 'delete', {
+            id: gasto.id,
+          });
           mostrarAviso('ok', 'Eliminado');
         } catch (e) {
+          console.error(e);
           setGastosPersonales(prev);
           mostrarAviso('error', 'Error al eliminar');
+        } finally {
+          setOcupadoId(null);
         }
       },
     });
@@ -290,37 +311,47 @@ function App() {
       abierto: true,
       titulo: 'Iniciar nuevo mes',
       mensaje:
-        'Se marcarán todas tus obligaciones activas como pendientes para iniciar el nuevo mes.',
+        'Se marcarán todas tus obligaciones activas como pendientes para el nuevo mes.',
       textoConfirmar: 'Reiniciar mes',
-      colorBoton: '#eab308',
+      colorBoton: 'var(--accent-gold)',
       onConfirm: async () => {
-        const activos = gastosPersonales.filter((g) => g.activo && g.pagado_este_mes);
+        if (ocupadoId) return;
+        const afectados = gastosPersonales.filter(
+          (g) => g.activo && g.pagado_este_mes
+        );
+        setOcupadoId('reiniciar_mes');
         setGastosPersonales((list) =>
           list.map((g) => (g.activo ? { ...g, pagado_este_mes: false } : g))
         );
         mostrarAviso('info', 'Reiniciando mes en Sheets...');
         try {
-          await Promise.all(
-            activos.map((g) =>
+          const resultados = await Promise.allSettled(
+            afectados.map((g) =>
               sendSheetsAction('gastos_personales', 'update', {
                 id: g.id,
                 pagado_este_mes: false,
               })
             )
           );
-          mostrarAviso('ok', 'Nuevo mes listo');
-        } catch (e) {
-          mostrarAviso('error', 'Error parcial al reiniciar');
-          cargarDatos();
+          const fallos = resultados.filter((r) => r.status === 'rejected').length;
+          if (fallos > 0) {
+            mostrarAviso('error', `Se reiniciaron con ${fallos} error(es)`);
+            await cargarDatos();
+          } else {
+            mostrarAviso('ok', 'Nuevo mes listo');
+          }
+        } finally {
+          setOcupadoId(null);
         }
       },
     });
   };
 
-  // --- ACCIONES SUSCRIPCIONES ---
   const handleTogglePagoSuscripcion = async (miembro) => {
+    if (ocupadoId) return;
     const prev = [...datos];
     const nuevoEstado = !miembro.pago.pagado;
+    setOcupadoId(miembro.id);
     setDatos((list) =>
       list.map((m) =>
         m.id === miembro.id
@@ -336,13 +367,17 @@ function App() {
       });
       mostrarAviso('ok', nuevoEstado ? 'Aporte registrado' : 'Marcado pendiente');
     } catch (e) {
+      console.error(e);
       setDatos(prev);
       mostrarAviso('error', 'Error al guardar en Sheets');
+    } finally {
+      setOcupadoId(null);
     }
   };
 
   const handleSaveMiembro = async (payload) => {
     setModalMiembro({ abierto: false, item: null, servicioId: '' });
+    setOcupadoId(payload.id || 'nuevo_miembro');
     mostrarAviso('info', 'Guardando integrante...');
     try {
       if (payload.id) {
@@ -399,8 +434,11 @@ function App() {
       }
       mostrarAviso('ok', 'Integrante guardado');
     } catch (e) {
+      console.error(e);
       mostrarAviso('error', 'Error al guardar integrante');
-      cargarDatos();
+      await cargarDatos();
+    } finally {
+      setOcupadoId(null);
     }
   };
 
@@ -410,17 +448,22 @@ function App() {
       titulo: 'Quitar integrante',
       mensaje: `¿Seguro que deseas eliminar a ${miembro.nombre} de esta suscripción?`,
       textoConfirmar: 'Eliminar',
-      colorBoton: '#f43f5e',
+      colorBoton: 'var(--accent-danger)',
       onConfirm: async () => {
+        if (ocupadoId) return;
         const prev = [...datos];
+        setOcupadoId(miembro.id);
         setDatos((list) => list.filter((m) => m.id !== miembro.id));
         mostrarAviso('info', 'Eliminando...');
         try {
           await sendSheetsAction('miembros', 'delete', { id: miembro.id });
           mostrarAviso('ok', 'Integrante eliminado');
         } catch (e) {
+          console.error(e);
           setDatos(prev);
           mostrarAviso('error', 'Error al eliminar');
+        } finally {
+          setOcupadoId(null);
         }
       },
     });
@@ -428,6 +471,7 @@ function App() {
 
   const handleSaveServicio = async (payload) => {
     setModalServicio({ abierto: false, item: null });
+    setOcupadoId(payload.id || 'nuevo_servicio');
     mostrarAviso('info', 'Guardando servicio...');
     try {
       if (payload.id) {
@@ -445,8 +489,11 @@ function App() {
       }
       mostrarAviso('ok', 'Servicio guardado');
     } catch (e) {
+      console.error(e);
       mostrarAviso('error', 'Error al guardar servicio');
-      cargarDatos();
+      await cargarDatos();
+    } finally {
+      setOcupadoId(null);
     }
   };
 
@@ -455,13 +502,15 @@ function App() {
     setConfirmModal({
       abierto: true,
       titulo: `Renovar ciclo ${nuevoAnio}`,
-      mensaje: `Se creará el periodo ${nuevoAnio} para los ${miembrosServ.length} cupos de ${servicio.nombre} manteniendo sus cuotas actuales, todos marcados como pendientes.`,
+      mensaje: `Se creará el periodo ${nuevoAnio} para ${miembrosServ.length} cupos de ${servicio.nombre} manteniendo sus cuotas actuales.`,
       textoConfirmar: `Crear ciclo ${nuevoAnio}`,
-      colorBoton: '#10b981',
+      colorBoton: 'var(--accent-ok)',
       onConfirm: async () => {
+        if (ocupadoId) return;
+        setOcupadoId(`renovar_${servicio.id}`);
         mostrarAviso('info', `Creando ciclo ${nuevoAnio}...`);
         try {
-          await Promise.all(
+          const resultados = await Promise.allSettled(
             miembrosServ.map((m, idx) =>
               sendSheetsAction('pagos_anuales', 'insert', {
                 id: `p_${Date.now()}_${idx}`,
@@ -472,10 +521,15 @@ function App() {
               })
             )
           );
+          const fallos = resultados.filter((r) => r.status === 'rejected').length;
           await cargarDatos();
-          mostrarAviso('ok', `Ciclo ${nuevoAnio} creado`);
-        } catch (e) {
-          mostrarAviso('error', 'Error al renovar ciclo');
+          if (fallos > 0) {
+            mostrarAviso('error', `Ciclo creado con ${fallos} error(es)`);
+          } else {
+            mostrarAviso('ok', `Ciclo ${nuevoAnio} creado`);
+          }
+        } finally {
+          setOcupadoId(null);
         }
       },
     });
@@ -484,12 +538,9 @@ function App() {
   return (
     <div
       style={{
-        minHeight: '100vh',
-        backgroundColor: '#09090b',
-        backgroundImage:
-          'radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14), transparent 55%)',
-        color: '#f4f4f5',
-        fontFamily: "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif",
+        minHeight: '100dvh',
+        backgroundColor: 'var(--bg-canvas)',
+        color: 'var(--ink-primary)',
       }}
     >
       <div
@@ -500,55 +551,44 @@ function App() {
           paddingBottom: 'calc(40px + env(safe-area-inset-bottom))',
           paddingLeft: 14,
           paddingRight: 14,
-          boxSizing: 'border-box',
         }}
       >
-        {/* Encabezado Ejecutivo Black Leg */}
-        <div
+        <header
           style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
             marginBottom: 16,
             paddingBottom: 14,
-            borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+            borderBottom: '1px solid var(--border-hairline)',
+            gap: 10,
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
-            <div
+          <div style={{ minWidth: 0 }}>
+            <h1
               style={{
-                width: 42,
-                height: 42,
-                borderRadius: 12,
-                background: '#121216',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 4px 16px rgba(0, 0, 0, 0.4)',
-                flexShrink: 0,
+                margin: 0,
+                fontFamily: 'var(--font-display)',
+                fontSize: 19,
+                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                color: 'var(--ink-primary)',
+                overflowWrap: 'break-word',
               }}
             >
-              <BlackLegEmblem />
-            </div>
-            <div>
-              <h1
-                style={{
-                  margin: 0,
-                  fontSize: 18,
-                  fontWeight: 800,
-                  letterSpacing: 0.4,
-                  color: '#f4f4f5',
-                }}
-              >
-                BLACK LEG <span style={{ color: '#38bdf8' }}>·</span> FINANZAS
-              </h1>
-              <p style={{ margin: '2px 0 0', fontSize: 11, color: '#a1a1aa' }}>
-                {cargando
-                  ? 'Sincronizando con Google Sheets...'
-                  : 'Mr. Prince · Gestión Personal'}
-              </p>
-            </div>
+              Black Leg · Finanzas
+            </h1>
+            <p
+              style={{
+                margin: '3px 0 0',
+                fontSize: 12,
+                color: 'var(--ink-secondary)',
+              }}
+            >
+              {cargando
+                ? 'Sincronizando con Google Sheets...'
+                : 'Mr. Prince · Registro de Berries'}
+            </p>
           </div>
 
           <button
@@ -557,31 +597,33 @@ function App() {
             disabled={cargando}
             aria-label="Sincronizar datos"
             style={{
-              background: '#121216',
-              border: '1px solid rgba(255, 255, 255, 0.1)',
-              borderRadius: 12,
-              minWidth: 44,
-              minHeight: 44,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-hairline)',
+              borderRadius: 'var(--radius-control)',
+              minWidth: 42,
+              minHeight: 42,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
-              color: '#38bdf8',
-              cursor: 'pointer',
+              color: 'var(--accent-primary)',
+              cursor: cargando ? 'wait' : 'pointer',
               opacity: cargando ? 0.6 : 1,
+              flexShrink: 0,
             }}
           >
             <RefreshCw size={18} />
           </button>
-        </div>
+        </header>
 
-        {/* Banner de Alerta Automática (<= 5 días) */}
         {!cargando && alertas5Dias.length > 0 && (
-          <div
+          <section
+            aria-label="Próximos vencimientos"
             style={{
-              background: 'rgba(234, 179, 8, 0.08)',
+              background: 'var(--bg-surface)',
               border: '1px solid rgba(234, 179, 8, 0.35)',
-              borderRadius: 14,
-              padding: '10px 12px',
+              borderLeft: '3px solid var(--accent-gold)',
+              borderRadius: 'var(--radius-panel)',
+              padding: '12px 14px',
               marginBottom: 14,
             }}
           >
@@ -592,13 +634,13 @@ function App() {
                 gap: 6,
                 fontSize: 12,
                 fontWeight: 700,
-                color: '#facc15',
-                marginBottom: 6,
+                color: 'var(--accent-gold)',
+                marginBottom: 8,
               }}
             >
-              <BellRing size={14} /> Próximos vencimientos (≤ 5 días)
+              <BellRing size={14} /> Vencimientos en 5 días o menos
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {alertas5Dias.map((a) => (
                 <div
                   key={a.id}
@@ -606,13 +648,19 @@ function App() {
                     display: 'flex',
                     justifyContent: 'space-between',
                     alignItems: 'center',
+                    gap: 8,
                     fontSize: 12,
-                    color: '#e4e4e7',
+                    color: 'var(--ink-primary)',
                   }}
                 >
-                  <span>
+                  <span style={{ overflowWrap: 'break-word' }}>
                     {a.titulo} ·{' '}
-                    <strong style={{ color: '#eab308', fontVariantNumeric: 'tabular-nums' }}>
+                    <strong
+                      style={{
+                        color: 'var(--accent-gold)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
                       {formatBerries(a.monto)}
                     </strong>
                   </span>
@@ -620,7 +668,10 @@ function App() {
                     style={{
                       fontSize: 11,
                       fontWeight: 700,
-                      color: a.vencido ? '#f43f5e' : '#38bdf8',
+                      color: a.vencido
+                        ? 'var(--accent-danger)'
+                        : 'var(--accent-primary)',
+                      flexShrink: 0,
                     }}
                   >
                     {a.etiqueta}
@@ -628,39 +679,39 @@ function App() {
                 </div>
               ))}
             </div>
-          </div>
+          </section>
         )}
 
-        {/* Notificación flotante de sincronización */}
         {estadoSync && (
           <div
+            role="status"
             style={{
               display: 'flex',
               alignItems: 'center',
               gap: 8,
               padding: '10px 14px',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-control)',
               marginBottom: 14,
               fontSize: 13,
               fontWeight: 600,
               background:
                 estadoSync.tipo === 'error'
-                  ? '#2e0b14'
+                  ? 'rgba(244, 63, 94, 0.14)'
                   : estadoSync.tipo === 'ok'
-                  ? '#064e3b'
-                  : '#121216',
+                  ? 'rgba(16, 185, 129, 0.14)'
+                  : 'var(--bg-surface)',
               color:
                 estadoSync.tipo === 'error'
                   ? '#fecdd3'
                   : estadoSync.tipo === 'ok'
                   ? '#6ee7b7'
-                  : '#38bdf8',
+                  : 'var(--accent-primary)',
               border:
                 estadoSync.tipo === 'error'
-                  ? '1px solid #f43f5e'
+                  ? '1px solid var(--accent-danger)'
                   : estadoSync.tipo === 'ok'
-                  ? '1px solid #10b981'
-                  : '1px solid rgba(56, 189, 248, 0.35)',
+                  ? '1px solid var(--accent-ok)'
+                  : '1px solid var(--border-strong)',
             }}
           >
             {estadoSync.tipo === 'error' ? (
@@ -668,18 +719,18 @@ function App() {
             ) : (
               <CheckCircle2 size={16} />
             )}
-            {estadoSync.texto}
+            <span>{estadoSync.texto}</span>
           </div>
         )}
 
-        {/* Navegación principal */}
-        <div
+        <nav
+          aria-label="Secciones"
           style={{
             display: 'flex',
-            background: '#121216',
+            background: 'var(--bg-surface)',
             padding: 4,
-            borderRadius: 14,
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            borderRadius: 12,
+            border: '1px solid var(--border-hairline)',
             marginBottom: 18,
             gap: 4,
           }}
@@ -694,30 +745,34 @@ function App() {
               <button
                 key={tab.id}
                 type="button"
-                onClick={() => setVistaActiva(tab.id)}
+                aria-current={activa ? 'page' : undefined}
+                onClick={() => cambiarVista(tab.id)}
                 style={{
                   flex: 1,
-                  minHeight: 42,
-                  borderRadius: 10,
+                  minHeight: 40,
+                  borderRadius: 'var(--radius-control)',
                   fontSize: 13,
                   fontWeight: 700,
                   cursor: 'pointer',
                   border: 'none',
-                  background: activa ? '#2563eb' : 'transparent',
-                  color: activa ? '#ffffff' : '#a1a1aa',
-                  boxShadow: activa ? '0 4px 12px rgba(37, 99, 235, 0.3)' : 'none',
+                  background: activa
+                    ? 'var(--accent-primary)'
+                    : 'transparent',
+                  color: activa
+                    ? 'var(--accent-primary-ink)'
+                    : 'var(--ink-secondary)',
                 }}
               >
                 {tab.label}
               </button>
             );
           })}
-        </div>
+        </nav>
 
-        {/* Vistas */}
         {vistaActiva === 'personales' && (
           <PersonalExpensesTab
             gastos={gastosPersonales}
+            ocupadoId={ocupadoId}
             onNuevoGasto={() => setModalGasto({ abierto: true, item: null })}
             onEditarGasto={(item) => setModalGasto({ abierto: true, item })}
             onEliminarGasto={handleEliminarGasto}
@@ -731,13 +786,22 @@ function App() {
           <SubscriptionsTab
             servicios={servicios}
             datos={datos}
-            onNuevoServicio={() => setModalServicio({ abierto: true, item: null })}
-            onEditarServicio={(item) => setModalServicio({ abierto: true, item })}
+            ocupadoId={ocupadoId}
+            onNuevoServicio={() =>
+              setModalServicio({ abierto: true, item: null })
+            }
+            onEditarServicio={(item) =>
+              setModalServicio({ abierto: true, item })
+            }
             onNuevoMiembro={(servicioId) =>
               setModalMiembro({ abierto: true, item: null, servicioId })
             }
             onEditarMiembro={(item) =>
-              setModalMiembro({ abierto: true, item, servicioId: item.servicio_id })
+              setModalMiembro({
+                abierto: true,
+                item,
+                servicioId: item.servicio_id,
+              })
             }
             onEliminarMiembro={handleEliminarMiembro}
             onTogglePago={handleTogglePagoSuscripcion}
@@ -752,7 +816,6 @@ function App() {
           />
         )}
 
-        {/* Modales */}
         <GastoModal
           abierto={modalGasto.abierto}
           gastoEdicion={modalGasto.item}

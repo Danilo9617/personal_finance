@@ -5,7 +5,6 @@ import {
   Plus,
   Edit2,
   Trash2,
-  ShieldCheck,
   ToggleLeft,
   ToggleRight,
   RotateCcw,
@@ -19,6 +18,7 @@ import {
 
 export default function PersonalExpensesTab({
   gastos,
+  ocupadoId,
   onNuevoGasto,
   onEditarGasto,
   onEliminarGasto,
@@ -36,56 +36,37 @@ export default function PersonalExpensesTab({
   const pendienteMes = totalActivos - totalPagados;
   const hayPagados = activos.some((g) => g.pagado_este_mes);
   const porcentajeCubierto =
-    totalActivos > 0 ? Math.min(100, Math.round((totalPagados / totalActivos) * 100)) : 0;
+    totalActivos > 0
+      ? Math.min(100, Math.round((totalPagados / totalActivos) * 100))
+      : 0;
 
   const listaVisible = mostrarPausados ? gastos : activos;
 
-  const getEstiloTarjeta = (urgencia) => {
+  const getBordeUrgencia = (urgencia) => {
     switch (urgencia) {
       case 'vencido':
-        return {
-          bg: '#1c0b10',
-          border: '1px solid rgba(244, 63, 94, 0.55)',
-          barraLateral: '#f43f5e',
-        };
+        return 'var(--accent-danger)';
       case 'proximo':
-        return {
-          bg: '#18140b',
-          border: '1px solid rgba(234, 179, 8, 0.45)',
-          barraLateral: '#eab308',
-        };
-      case 'pausado':
-        return {
-          bg: '#0c0c0f',
-          border: '1px dashed rgba(255, 255, 255, 0.12)',
-          barraLateral: '#3f3f46',
-        };
+        return 'var(--accent-gold)';
       case 'pagado':
-        return {
-          bg: '#121216',
-          border: '1px solid rgba(255, 255, 255, 0.07)',
-          barraLateral: '#10b981',
-        };
+        return 'var(--accent-ok)';
+      case 'pausado':
+        return 'var(--ink-muted)';
       default:
-        return {
-          bg: '#121216',
-          border: '1px solid rgba(255, 255, 255, 0.08)',
-          barraLateral: '#2563eb',
-        };
+        return 'var(--accent-primary)';
     }
   };
 
   return (
     <>
-      {/* Resumen Ejecutivo */}
-      <div
+      <section
+        aria-label="Resumen mensual"
         style={{
-          background: '#121216',
-          border: '1px solid rgba(255, 255, 255, 0.09)',
-          borderRadius: 18,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-hairline)',
+          borderRadius: 'var(--radius-panel)',
           padding: 16,
           marginBottom: 16,
-          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
         }}
       >
         <div
@@ -99,17 +80,13 @@ export default function PersonalExpensesTab({
         >
           <span
             style={{
-              fontSize: 12,
-              color: '#38bdf8',
+              fontFamily: 'var(--font-display)',
+              fontSize: 14,
               fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              letterSpacing: 0.4,
-              textTransform: 'uppercase',
+              color: 'var(--ink-primary)',
             }}
           >
-            <ShieldCheck size={16} color="#38bdf8" /> Control Mensual
+            Libro mensual
           </span>
 
           <div style={{ display: 'flex', gap: 8 }}>
@@ -117,17 +94,17 @@ export default function PersonalExpensesTab({
               <button
                 type="button"
                 onClick={onReiniciarMes}
-                title="Reiniciar pagos para nuevo mes"
+                disabled={Boolean(ocupadoId)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 5,
                   minHeight: 38,
                   padding: '0 11px',
-                  background: '#1c1c22',
-                  border: '1px solid rgba(255, 255, 255, 0.1)',
-                  color: '#d4d4d8',
-                  borderRadius: 10,
+                  background: 'var(--bg-elevated)',
+                  border: '1px solid var(--border-hairline)',
+                  color: 'var(--ink-secondary)',
+                  borderRadius: 'var(--radius-control)',
                   fontSize: 12,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -145,14 +122,13 @@ export default function PersonalExpensesTab({
                 gap: 5,
                 minHeight: 38,
                 padding: '0 13px',
-                background: '#2563eb',
+                background: 'var(--accent-primary)',
                 border: 'none',
-                color: '#ffffff',
-                borderRadius: 10,
+                color: 'var(--accent-primary-ink)',
+                borderRadius: 'var(--radius-control)',
                 fontSize: 12,
                 fontWeight: 700,
                 cursor: 'pointer',
-                boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
               }}
             >
               <Plus size={15} /> Agregar
@@ -160,45 +136,70 @@ export default function PersonalExpensesTab({
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 10,
+            marginBottom: 12,
+          }}
+        >
           <div
             style={{
-              background: '#09090b',
+              background: 'var(--bg-canvas)',
               padding: 12,
-              borderRadius: 12,
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: 10,
+              border: '1px solid var(--border-hairline)',
             }}
           >
-            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
+            <span
+              style={{
+                fontSize: 12,
+                color: 'var(--ink-secondary)',
+                display: 'block',
+                marginBottom: 4,
+              }}
+            >
               Presupuesto activo
             </span>
             <span
               style={{
-                fontSize: 17,
-                fontWeight: 800,
-                color: '#f4f4f5',
+                fontFamily: 'var(--font-display)',
+                fontSize: 18,
+                fontWeight: 700,
+                color: 'var(--ink-primary)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
               {formatBerries(totalActivos)}
             </span>
           </div>
+
           <div
             style={{
-              background: '#09090b',
+              background: 'var(--bg-canvas)',
               padding: 12,
-              borderRadius: 12,
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: 10,
+              border: '1px solid var(--border-hairline)',
             }}
           >
-            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
+            <span
+              style={{
+                fontSize: 12,
+                color: 'var(--ink-secondary)',
+                display: 'block',
+                marginBottom: 4,
+              }}
+            >
               Por cubrir
             </span>
             <span
               style={{
-                fontSize: 17,
-                fontWeight: 800,
-                color: pendienteMes > 0 ? '#eab308' : '#10b981',
+                fontFamily: 'var(--font-display)',
+                fontSize: 18,
+                fontWeight: 700,
+                color:
+                  pendienteMes > 0 ? 'var(--accent-gold)' : 'var(--accent-ok)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
@@ -207,24 +208,25 @@ export default function PersonalExpensesTab({
           </div>
         </div>
 
-        {/* Barra de progreso Ifrit Blue */}
         <div>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              fontSize: 11,
-              color: '#a1a1aa',
-              marginBottom: 5,
+              fontSize: 12,
+              color: 'var(--ink-secondary)',
+              marginBottom: 6,
             }}
           >
-            <span>Progreso del mes</span>
-            <span style={{ color: '#e4e4e7', fontWeight: 700 }}>{porcentajeCubierto}%</span>
+            <span>Cubierto</span>
+            <span
+              style={{ color: 'var(--ink-primary)', fontWeight: 700 }}
+            >{`${porcentajeCubierto}%`}</span>
           </div>
           <div
             style={{
-              height: 6,
-              background: '#09090b',
+              height: 5,
+              background: 'var(--bg-canvas)',
               borderRadius: 99,
               overflow: 'hidden',
             }}
@@ -233,25 +235,31 @@ export default function PersonalExpensesTab({
               style={{
                 width: `${porcentajeCubierto}%`,
                 height: '100%',
-                background: 'linear-gradient(90deg, #2563eb, #38bdf8)',
+                background: 'var(--accent-primary)',
                 borderRadius: 99,
-                transition: 'width 0.3s ease',
+                transition: 'width 240ms ease',
               }}
             />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Filtro rápido de pausados */}
       {gastos.some((g) => !g.activo) && (
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginBottom: 10 }}>
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'flex-end',
+            marginBottom: 10,
+          }}
+        >
           <button
             type="button"
+            aria-pressed={mostrarPausados}
             onClick={() => setMostrarPausados((v) => !v)}
             style={{
               background: 'transparent',
               border: 'none',
-              color: '#38bdf8',
+              color: 'var(--accent-primary)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
@@ -263,58 +271,86 @@ export default function PersonalExpensesTab({
         </div>
       )}
 
-      {/* Lista de obligaciones */}
       {listaVisible.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '32px 16px', color: '#a1a1aa', fontSize: 14 }}>
-          No hay obligaciones registradas. Toca en <strong>+ Agregar</strong> para crear tu primer compromiso.
+        <div
+          style={{
+            textAlign: 'center',
+            padding: '32px 16px',
+            color: 'var(--ink-secondary)',
+            fontSize: 14,
+          }}
+        >
+          No hay obligaciones registradas. Usa Agregar para crear un
+          compromiso.
         </div>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           {listaVisible.map((g) => {
             const urgencia = getUrgenciaGastoMes(g);
-            const estilo = getEstiloTarjeta(urgencia);
+            const bloqueado = ocupadoId === g.id;
 
             return (
-              <div
+              <article
                 key={g.id}
                 style={{
-                  background: estilo.bg,
-                  border: estilo.border,
-                  borderLeft: `3px solid ${estilo.barraLateral}`,
-                  borderRadius: 14,
+                  background:
+                    urgencia === 'pausado'
+                      ? 'var(--bg-canvas)'
+                      : 'var(--bg-surface)',
+                  border: '1px solid var(--border-hairline)',
+                  borderLeft: `3px solid ${getBordeUrgencia(urgencia)}`,
+                  borderRadius: 'var(--radius-panel)',
                   padding: 14,
-                  opacity: g.activo ? 1 : 0.6,
+                  opacity: g.activo ? 1 : 0.65,
                 }}
               >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                      <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: '#f4f4f5' }}>
-                        {g.nombre}
-                      </h3>
-                      {urgencia === 'vencido' && (
-                        <span style={{ fontSize: 11, background: '#f43f5e', color: '#fff', padding: '2px 7px', borderRadius: 6, fontWeight: 700 }}>
-                          Vencido
-                        </span>
-                      )}
-                      {urgencia === 'proximo' && (
-                        <span style={{ fontSize: 11, background: 'rgba(234, 179, 8, 0.16)', color: '#facc15', border: '1px solid rgba(234, 179, 8, 0.35)', padding: '1px 7px', borderRadius: 6, fontWeight: 700 }}>
-                          ≤ 5 días
-                        </span>
-                      )}
-                      {!g.activo && (
-                        <span style={{ fontSize: 11, background: '#27272a', color: '#a1a1aa', padding: '2px 7px', borderRadius: 6 }}>
-                          Pausado
-                        </span>
-                      )}
-                    </div>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    gap: 10,
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <h2
+                      style={{
+                        margin: 0,
+                        fontSize: 15,
+                        fontWeight: 700,
+                        color: 'var(--ink-primary)',
+                        overflowWrap: 'break-word',
+                      }}
+                    >
+                      {g.nombre}
+                    </h2>
 
-                    <div style={{ fontSize: 13, color: '#d4d4d8', marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-                      <strong style={{ color: '#eab308' }}>{formatBerries(g.monto)}</strong> · Día límite: <strong>{g.dia_pago}</strong>
+                    <div
+                      style={{
+                        fontSize: 13,
+                        color: 'var(--ink-secondary)',
+                        marginTop: 4,
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
+                      <strong style={{ color: 'var(--accent-gold)' }}>
+                        {formatBerries(g.monto)}
+                      </strong>
+                      {` · Día ${g.dia_pago}`}
+                      {urgencia === 'vencido' ? ' · Vencido' : ''}
+                      {urgencia === 'proximo' ? ' · Vence en 5 días o menos' : ''}
+                      {!g.activo ? ' · Pausado' : ''}
                     </div>
 
                     {g.notas && (
-                      <div style={{ fontSize: 12, color: '#a1a1aa', marginTop: 4 }}>
+                      <div
+                        style={{
+                          fontSize: 12,
+                          color: 'var(--ink-muted)',
+                          marginTop: 4,
+                          overflowWrap: 'break-word',
+                        }}
+                      >
                         {g.notas}
                       </div>
                     )}
@@ -323,6 +359,7 @@ export default function PersonalExpensesTab({
                   {g.activo && (
                     <button
                       type="button"
+                      disabled={bloqueado}
                       onClick={() => onTogglePago(g)}
                       style={{
                         display: 'flex',
@@ -330,23 +367,32 @@ export default function PersonalExpensesTab({
                         gap: 6,
                         minHeight: 42,
                         padding: '0 13px',
-                        borderRadius: 10,
+                        borderRadius: 'var(--radius-control)',
                         fontSize: 12,
                         fontWeight: 700,
-                        cursor: 'pointer',
-                        background: g.pagado_este_mes ? '#064e3b' : '#2563eb',
-                        color: g.pagado_este_mes ? '#6ee7b7' : '#ffffff',
-                        border: g.pagado_este_mes ? '1px solid #10b981' : 'none',
+                        cursor: bloqueado ? 'wait' : 'pointer',
+                        background: g.pagado_este_mes
+                          ? 'rgba(16, 185, 129, 0.14)'
+                          : 'var(--accent-primary)',
+                        color: g.pagado_este_mes
+                          ? '#6ee7b7'
+                          : 'var(--accent-primary-ink)',
+                        border: g.pagado_este_mes
+                          ? '1px solid rgba(16, 185, 129, 0.45)'
+                          : 'none',
                         flexShrink: 0,
                       }}
                     >
-                      {g.pagado_este_mes ? <CheckCircle2 size={15} /> : <Circle size={15} />}
+                      {g.pagado_este_mes ? (
+                        <CheckCircle2 size={15} />
+                      ) : (
+                        <Circle size={15} />
+                      )}
                       {g.pagado_este_mes ? 'Pagado' : 'Pagar'}
                     </button>
                   )}
                 </div>
 
-                {/* Barra inferior de acciones táctiles */}
                 <div
                   style={{
                     display: 'flex',
@@ -355,30 +401,36 @@ export default function PersonalExpensesTab({
                     gap: 8,
                     marginTop: 12,
                     paddingTop: 10,
-                    borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                    borderTop: '1px solid var(--border-hairline)',
                   }}
                 >
                   <button
                     type="button"
+                    disabled={bloqueado}
                     onClick={() => onToggleActivo(g)}
-                    aria-label={g.activo ? 'Pausar gasto' : 'Activar gasto'}
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       gap: 5,
-                      minHeight: 40,
+                      minHeight: 38,
                       padding: '0 10px',
-                      background: '#1c1c22',
-                      border: 'none',
-                      borderRadius: 8,
-                      color: g.activo ? '#10b981' : '#a1a1aa',
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-hairline)',
+                      borderRadius: 'var(--radius-control)',
+                      color: g.activo
+                        ? 'var(--accent-ok)'
+                        : 'var(--ink-secondary)',
                       fontSize: 12,
                       fontWeight: 600,
                       cursor: 'pointer',
                       marginRight: 'auto',
                     }}
                   >
-                    {g.activo ? <ToggleRight size={18} /> : <ToggleLeft size={18} />}
+                    {g.activo ? (
+                      <ToggleRight size={18} />
+                    ) : (
+                      <ToggleLeft size={18} />
+                    )}
                     {g.activo ? 'Activo' : 'Pausado'}
                   </button>
 
@@ -393,17 +445,16 @@ export default function PersonalExpensesTab({
                           recurrencia: 'MONTHLY',
                         })
                       }
-                      title="Agendar alarma en el celular 5 días antes"
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         gap: 5,
-                        minHeight: 40,
+                        minHeight: 38,
                         padding: '0 10px',
-                        background: 'rgba(56, 189, 248, 0.12)',
-                        border: '1px solid rgba(56, 189, 248, 0.3)',
-                        borderRadius: 8,
-                        color: '#38bdf8',
+                        background: 'var(--bg-elevated)',
+                        border: '1px solid var(--border-strong)',
+                        borderRadius: 'var(--radius-control)',
+                        color: 'var(--accent-primary)',
                         fontSize: 12,
                         fontWeight: 600,
                         cursor: 'pointer',
@@ -415,15 +466,16 @@ export default function PersonalExpensesTab({
 
                   <button
                     type="button"
+                    disabled={bloqueado}
                     onClick={() => onEditarGasto(g)}
-                    aria-label="Editar gasto"
+                    aria-label="Editar obligación"
                     style={{
-                      minWidth: 40,
-                      minHeight: 40,
-                      background: '#1c1c22',
-                      border: 'none',
-                      color: '#d4d4d8',
-                      borderRadius: 8,
+                      minWidth: 38,
+                      minHeight: 38,
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-hairline)',
+                      color: 'var(--ink-primary)',
+                      borderRadius: 'var(--radius-control)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -435,15 +487,16 @@ export default function PersonalExpensesTab({
 
                   <button
                     type="button"
+                    disabled={bloqueado}
                     onClick={() => onEliminarGasto(g)}
-                    aria-label="Eliminar gasto"
+                    aria-label="Eliminar obligación"
                     style={{
-                      minWidth: 40,
-                      minHeight: 40,
-                      background: '#1c1c22',
-                      border: 'none',
-                      color: '#f43f5e',
-                      borderRadius: 8,
+                      minWidth: 38,
+                      minHeight: 38,
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-hairline)',
+                      color: 'var(--accent-danger)',
+                      borderRadius: 'var(--radius-control)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -453,7 +506,7 @@ export default function PersonalExpensesTab({
                     <Trash2 size={15} />
                   </button>
                 </div>
-              </div>
+              </article>
             );
           })}
         </div>

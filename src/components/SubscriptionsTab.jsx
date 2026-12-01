@@ -3,7 +3,6 @@ import {
   CheckCircle2,
   Circle,
   Smartphone,
-  Shield,
   Plus,
   Edit2,
   Trash2,
@@ -21,6 +20,7 @@ import {
 export default function SubscriptionsTab({
   servicios,
   datos,
+  ocupadoId,
   onNuevoServicio,
   onEditarServicio,
   onNuevoMiembro,
@@ -39,20 +39,22 @@ export default function SubscriptionsTab({
   const saldoPendienteTotal = totalAnualRequerido - totalAportadoEnCaja;
   const porcentajeRecaudado =
     totalAnualRequerido > 0
-      ? Math.min(100, Math.round((totalAportadoEnCaja / totalAnualRequerido) * 100))
+      ? Math.min(
+          100,
+          Math.round((totalAportadoEnCaja / totalAnualRequerido) * 100)
+        )
       : 0;
 
   return (
     <>
-      {/* Resumen Fondo Compartido */}
-      <div
+      <section
+        aria-label="Fondo de suscripciones"
         style={{
-          background: '#121216',
-          border: '1px solid rgba(255, 255, 255, 0.09)',
-          borderRadius: 18,
+          background: 'var(--bg-surface)',
+          border: '1px solid var(--border-hairline)',
+          borderRadius: 'var(--radius-panel)',
           padding: 16,
           marginBottom: 18,
-          boxShadow: '0 12px 30px rgba(0, 0, 0, 0.45)',
         }}
       >
         <div
@@ -65,17 +67,13 @@ export default function SubscriptionsTab({
         >
           <span
             style={{
-              fontSize: 12,
-              color: '#38bdf8',
+              fontFamily: 'var(--font-display)',
+              fontSize: 14,
               fontWeight: 700,
-              display: 'flex',
-              alignItems: 'center',
-              gap: 6,
-              letterSpacing: 0.4,
-              textTransform: 'uppercase',
+              color: 'var(--ink-primary)',
             }}
           >
-            <Shield size={16} color="#38bdf8" /> Fondo de Suscripciones
+            Fondo compartido
           </span>
 
           <button
@@ -87,59 +85,85 @@ export default function SubscriptionsTab({
               gap: 5,
               minHeight: 38,
               padding: '0 13px',
-              background: '#2563eb',
+              background: 'var(--accent-primary)',
               border: 'none',
-              color: '#ffffff',
-              borderRadius: 10,
+              color: 'var(--accent-primary-ink)',
+              borderRadius: 'var(--radius-control)',
               fontSize: 12,
               fontWeight: 700,
               cursor: 'pointer',
-              boxShadow: '0 4px 14px rgba(37, 99, 235, 0.35)',
             }}
           >
             <Plus size={15} /> Servicio
           </button>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+        <div
+          style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr 1fr',
+            gap: 10,
+            marginBottom: 12,
+          }}
+        >
           <div
             style={{
-              background: '#09090b',
+              background: 'var(--bg-canvas)',
               padding: 12,
-              borderRadius: 12,
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: 10,
+              border: '1px solid var(--border-hairline)',
             }}
           >
-            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
-              Recaudado en reserva
+            <span
+              style={{
+                fontSize: 12,
+                color: 'var(--ink-secondary)',
+                display: 'block',
+                marginBottom: 4,
+              }}
+            >
+              Recaudado
             </span>
             <span
               style={{
-                fontSize: 17,
-                fontWeight: 800,
-                color: '#10b981',
+                fontFamily: 'var(--font-display)',
+                fontSize: 18,
+                fontWeight: 700,
+                color: 'var(--accent-ok)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
               {formatBerries(totalAportadoEnCaja)}
             </span>
           </div>
+
           <div
             style={{
-              background: '#09090b',
+              background: 'var(--bg-canvas)',
               padding: 12,
-              borderRadius: 12,
-              border: '1px solid rgba(255, 255, 255, 0.06)',
+              borderRadius: 10,
+              border: '1px solid var(--border-hairline)',
             }}
           >
-            <span style={{ fontSize: 11, color: '#a1a1aa', display: 'block', marginBottom: 3 }}>
-              Pendiente por cobrar
+            <span
+              style={{
+                fontSize: 12,
+                color: 'var(--ink-secondary)',
+                display: 'block',
+                marginBottom: 4,
+              }}
+            >
+              Pendiente
             </span>
             <span
               style={{
-                fontSize: 17,
-                fontWeight: 800,
-                color: saldoPendienteTotal > 0 ? '#eab308' : '#a1a1aa',
+                fontFamily: 'var(--font-display)',
+                fontSize: 18,
+                fontWeight: 700,
+                color:
+                  saldoPendienteTotal > 0
+                    ? 'var(--accent-gold)'
+                    : 'var(--ink-secondary)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
@@ -148,24 +172,25 @@ export default function SubscriptionsTab({
           </div>
         </div>
 
-        {/* Barra de progreso */}
         <div>
           <div
             style={{
               display: 'flex',
               justifyContent: 'space-between',
-              fontSize: 11,
-              color: '#a1a1aa',
-              marginBottom: 5,
+              fontSize: 12,
+              color: 'var(--ink-secondary)',
+              marginBottom: 6,
             }}
           >
             <span>Cobertura anual</span>
-            <span style={{ color: '#e4e4e7', fontWeight: 700 }}>{porcentajeRecaudado}%</span>
+            <span
+              style={{ color: 'var(--ink-primary)', fontWeight: 700 }}
+            >{`${porcentajeRecaudado}%`}</span>
           </div>
           <div
             style={{
-              height: 6,
-              background: '#09090b',
+              height: 5,
+              background: 'var(--bg-canvas)',
               borderRadius: 99,
               overflow: 'hidden',
             }}
@@ -174,40 +199,35 @@ export default function SubscriptionsTab({
               style={{
                 width: `${porcentajeRecaudado}%`,
                 height: '100%',
-                background: 'linear-gradient(90deg, #2563eb, #38bdf8)',
+                background: 'var(--accent-primary)',
                 borderRadius: 99,
-                transition: 'width 0.3s ease',
+                transition: 'width 240ms ease',
               }}
             />
           </div>
         </div>
-      </div>
+      </section>
 
-      {/* Tarjetas por Servicio */}
       {servicios.map((servicio) => {
         const miembrosServ = datos.filter(
           (m) => String(m.servicio_id).trim() === String(servicio.id).trim()
         );
-        const esSpotify = String(servicio.nombre || '').toLowerCase().includes('spotify');
         const { fechaFormateada, diasRestantes, mesesRestantes } =
           calcularCuentaRegresiva(servicio);
-
         const reservaSugerida =
           Number(servicio.costo_mensual || 0) * mesesRestantes;
 
         return (
-          <div
+          <section
             key={servicio.id}
             style={{
-              marginBottom: 22,
-              background: '#121216',
-              border: '1px solid rgba(255, 255, 255, 0.08)',
-              borderRadius: 18,
+              marginBottom: 18,
+              background: 'var(--bg-surface)',
+              border: '1px solid var(--border-hairline)',
+              borderRadius: 'var(--radius-panel)',
               padding: 16,
-              boxShadow: '0 12px 28px rgba(0, 0, 0, 0.4)',
             }}
           >
-            {/* Cabecera del Servicio */}
             <div
               style={{
                 display: 'flex',
@@ -217,41 +237,43 @@ export default function SubscriptionsTab({
                 gap: 8,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <div
+              <div style={{ minWidth: 0 }}>
+                <h2
                   style={{
-                    width: 10,
-                    height: 10,
-                    borderRadius: '50%',
-                    background: esSpotify ? '#10b981' : '#f43f5e',
-                    boxShadow: esSpotify
-                      ? '0 0 8px rgba(16, 185, 129, 0.5)'
-                      : '0 0 8px rgba(244, 63, 94, 0.5)',
-                    flexShrink: 0,
+                    margin: 0,
+                    fontSize: 17,
+                    fontWeight: 700,
+                    color: 'var(--ink-primary)',
+                    overflowWrap: 'break-word',
                   }}
-                />
-                <div>
-                  <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: '#f4f4f5' }}>
-                    {servicio.nombre}
-                  </h2>
-                  <span style={{ fontSize: 12, color: '#a1a1aa' }}>
-                    {miembrosServ.length} cupos · Débito día {servicio.dia_corte_banco} ({formatBerries(servicio.costo_mensual)}/mes)
-                  </span>
-                </div>
+                >
+                  {servicio.nombre}
+                </h2>
+                <span
+                  style={{
+                    fontSize: 12,
+                    color: 'var(--ink-secondary)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
+                  {`${miembrosServ.length} cupos · Débito día ${
+                    servicio.dia_corte_banco
+                  } · ${formatBerries(servicio.costo_mensual)}/mes`}
+                </span>
               </div>
 
-              <div style={{ display: 'flex', gap: 8 }}>
+              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
                 <button
                   type="button"
                   onClick={() => onEditarServicio(servicio)}
-                  aria-label="Configurar servicio"
+                  aria-label={`Configurar ${servicio.nombre}`}
                   style={{
-                    background: '#1c1c22',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
-                    color: '#d4d4d8',
-                    minWidth: 40,
-                    minHeight: 40,
-                    borderRadius: 10,
+                    background: 'var(--bg-elevated)',
+                    border: '1px solid var(--border-hairline)',
+                    color: 'var(--ink-primary)',
+                    minWidth: 38,
+                    minHeight: 38,
+                    borderRadius: 'var(--radius-control)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -267,12 +289,12 @@ export default function SubscriptionsTab({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 4,
-                    background: '#2563eb',
+                    background: 'var(--accent-primary)',
                     border: 'none',
-                    color: '#ffffff',
-                    minHeight: 40,
+                    color: 'var(--accent-primary-ink)',
+                    minHeight: 38,
                     padding: '0 12px',
-                    borderRadius: 10,
+                    borderRadius: 'var(--radius-control)',
                     fontSize: 12,
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -283,12 +305,11 @@ export default function SubscriptionsTab({
               </div>
             </div>
 
-            {/* Banner fecha corte, reserva y alarma -5d */}
             <div
               style={{
-                background: '#09090b',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
-                borderRadius: 12,
+                background: 'var(--bg-canvas)',
+                border: '1px solid var(--border-hairline)',
+                borderRadius: 10,
                 padding: '10px 12px',
                 marginBottom: 14,
                 display: 'flex',
@@ -296,14 +317,31 @@ export default function SubscriptionsTab({
                 gap: 8,
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 8,
+                }}
+              >
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <Clock size={15} color="#38bdf8" />
-                  <span style={{ fontSize: 12, color: '#d4d4d8' }}>
-                    Corte anual: <strong style={{ color: '#f4f4f5' }}>{fechaFormateada}</strong>
+                  <Clock size={15} color="var(--accent-primary)" />
+                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    Corte anual:{' '}
+                    <strong style={{ color: 'var(--ink-primary)' }}>
+                      {fechaFormateada}
+                    </strong>
                   </span>
                 </div>
-                <span style={{ fontSize: 12, fontWeight: 700, color: '#10b981' }}>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: 'var(--accent-ok)',
+                    fontVariantNumeric: 'tabular-nums',
+                  }}
+                >
                   {diasRestantes !== null ? `${diasRestantes} días` : '--'}
                 </span>
               </div>
@@ -314,14 +352,19 @@ export default function SubscriptionsTab({
                   alignItems: 'center',
                   justifyContent: 'space-between',
                   paddingTop: 8,
-                  borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                  borderTop: '1px solid var(--border-hairline)',
                   gap: 8,
                 }}
               >
                 {reservaSugerida > 0 ? (
-                  <span style={{ fontSize: 12, color: '#a1a1aa' }}>
-                    Reserva ({mesesRestantes}m):{' '}
-                    <strong style={{ color: '#eab308', fontVariantNumeric: 'tabular-nums' }}>
+                  <span style={{ fontSize: 12, color: 'var(--ink-secondary)' }}>
+                    {`Reserva (${mesesRestantes}m): `}
+                    <strong
+                      style={{
+                        color: 'var(--accent-gold)',
+                        fontVariantNumeric: 'tabular-nums',
+                      }}
+                    >
                       {formatBerries(reservaSugerida)}
                     </strong>
                   </span>
@@ -346,10 +389,10 @@ export default function SubscriptionsTab({
                       gap: 5,
                       minHeight: 34,
                       padding: '0 10px',
-                      background: 'rgba(56, 189, 248, 0.12)',
-                      border: '1px solid rgba(56, 189, 248, 0.3)',
-                      borderRadius: 8,
-                      color: '#38bdf8',
+                      background: 'var(--bg-elevated)',
+                      border: '1px solid var(--border-strong)',
+                      borderRadius: 'var(--radius-control)',
+                      color: 'var(--accent-primary)',
                       fontSize: 11,
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -361,85 +404,99 @@ export default function SubscriptionsTab({
               </div>
             </div>
 
-            {/* Lista de Integrantes */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
               {miembrosServ.map((m) => {
                 const pagado = m.pago?.pagado;
                 const cuota = m.pago ? Number(m.pago.monto) : 0;
+                const bloqueado = ocupadoId === m.id;
 
                 return (
                   <div
                     key={m.id}
                     style={{
                       padding: 12,
-                      borderRadius: 12,
-                      background: pagado ? '#09090b' : '#18140b',
-                      border: pagado
-                        ? '1px solid rgba(255, 255, 255, 0.06)'
-                        : '1px solid rgba(234, 179, 8, 0.4)',
-                      borderLeft: pagado ? '3px solid #10b981' : '3px solid #eab308',
+                      borderRadius: 10,
+                      background: 'var(--bg-canvas)',
+                      border: '1px solid var(--border-hairline)',
+                      borderLeft: pagado
+                        ? '3px solid var(--accent-ok)'
+                        : '3px solid var(--accent-gold)',
                     }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-                      <div>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <span style={{ fontSize: 14, fontWeight: 700, color: '#f4f4f5' }}>
-                            {m.nombre}
-                          </span>
-                          {m.es_propietario && (
-                            <span
-                              style={{
-                                fontSize: 11,
-                                background: 'rgba(56, 189, 248, 0.15)',
-                                border: '1px solid rgba(56, 189, 248, 0.35)',
-                                padding: '1px 6px',
-                                borderRadius: 5,
-                                color: '#38bdf8',
-                                fontWeight: 700,
-                              }}
-                            >
-                              Titular
-                            </span>
-                          )}
-                        </div>
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <span
+                          style={{
+                            fontSize: 14,
+                            fontWeight: 700,
+                            color: 'var(--ink-primary)',
+                          }}
+                        >
+                          {m.nombre}
+                          {m.es_propietario ? ' (Titular)' : ''}
+                        </span>
                         <span
                           style={{
                             fontSize: 13,
-                            color: '#d4d4d8',
+                            color: 'var(--ink-secondary)',
                             display: 'block',
                             marginTop: 2,
                             fontVariantNumeric: 'tabular-nums',
                           }}
                         >
-                          Cuota anual: <strong style={{ color: '#eab308' }}>{formatBerries(cuota)}</strong>
+                          Cuota anual:{' '}
+                          <strong style={{ color: 'var(--accent-gold)' }}>
+                            {formatBerries(cuota)}
+                          </strong>
                         </span>
                       </div>
 
                       <button
                         type="button"
+                        disabled={bloqueado}
                         onClick={() => onTogglePago(m)}
                         style={{
                           display: 'flex',
                           alignItems: 'center',
                           gap: 6,
-                          minHeight: 42,
-                          padding: '0 13px',
-                          borderRadius: 10,
+                          minHeight: 40,
+                          padding: '0 12px',
+                          borderRadius: 'var(--radius-control)',
                           fontSize: 12,
                           fontWeight: 700,
-                          cursor: 'pointer',
-                          background: pagado ? '#064e3b' : '#2563eb',
-                          color: pagado ? '#6ee7b7' : '#ffffff',
-                          border: pagado ? '1px solid #10b981' : 'none',
+                          cursor: bloqueado ? 'wait' : 'pointer',
+                          background: pagado
+                            ? 'rgba(16, 185, 129, 0.14)'
+                            : 'var(--accent-primary)',
+                          color: pagado
+                            ? '#6ee7b7'
+                            : 'var(--accent-primary-ink)',
+                          border: pagado
+                            ? '1px solid rgba(16, 185, 129, 0.45)'
+                            : 'none',
                           flexShrink: 0,
                         }}
                       >
-                        {pagado ? <CheckCircle2 size={15} /> : <Circle size={15} />}
-                        {pagado ? 'Al día' : m.es_propietario ? 'Apartar' : 'Cobrar'}
+                        {pagado ? (
+                          <CheckCircle2 size={15} />
+                        ) : (
+                          <Circle size={15} />
+                        )}
+                        {pagado
+                          ? 'Al día'
+                          : m.es_propietario
+                          ? 'Apartar'
+                          : 'Cobrar'}
                       </button>
                     </div>
 
-                    {/* Acciones táctiles del integrante */}
                     <div
                       style={{
                         display: 'flex',
@@ -448,28 +505,33 @@ export default function SubscriptionsTab({
                         gap: 8,
                         marginTop: 10,
                         paddingTop: 8,
-                        borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                        borderTop: '1px solid var(--border-hairline)',
                       }}
                     >
                       {!m.es_propietario && !pagado && m.telefono && (
                         <a
-                          href={`https://wa.me/57${String(m.telefono).replace(/\D/g, '')}?text=Hola%20${encodeURIComponent(
+                          href={`https://wa.me/57${String(m.telefono).replace(
+                            /\D/g,
+                            ''
+                          )}?text=Hola%20${encodeURIComponent(
                             m.nombre
                           )},%20te%20recuerdo%20la%20cuota%20anual%20de%20${encodeURIComponent(
                             servicio.nombre
-                          )}%20por%20${encodeURIComponent(formatBerries(cuota))}.`}
+                          )}%20por%20${encodeURIComponent(
+                            formatBerries(cuota)
+                          )}.`}
                           target="_blank"
                           rel="noreferrer"
                           style={{
-                            minHeight: 40,
+                            minHeight: 38,
                             padding: '0 10px',
-                            background: '#064e3b',
-                            border: '1px solid rgba(16, 185, 129, 0.35)',
-                            borderRadius: 8,
+                            background: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-hairline)',
+                            borderRadius: 'var(--radius-control)',
                             display: 'flex',
                             alignItems: 'center',
                             gap: 5,
-                            color: '#6ee7b7',
+                            color: 'var(--accent-ok)',
                             fontSize: 12,
                             fontWeight: 600,
                             textDecoration: 'none',
@@ -482,15 +544,16 @@ export default function SubscriptionsTab({
 
                       <button
                         type="button"
+                        disabled={bloqueado}
                         onClick={() => onEditarMiembro(m)}
-                        aria-label="Editar integrante"
+                        aria-label={`Editar ${m.nombre}`}
                         style={{
-                          minWidth: 40,
-                          minHeight: 40,
-                          background: '#1c1c22',
-                          border: 'none',
-                          borderRadius: 8,
-                          color: '#d4d4d8',
+                          minWidth: 38,
+                          minHeight: 38,
+                          background: 'var(--bg-elevated)',
+                          border: '1px solid var(--border-hairline)',
+                          borderRadius: 'var(--radius-control)',
+                          color: 'var(--ink-primary)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
@@ -503,15 +566,16 @@ export default function SubscriptionsTab({
                       {!m.es_propietario && (
                         <button
                           type="button"
+                          disabled={bloqueado}
                           onClick={() => onEliminarMiembro(m)}
-                          aria-label="Eliminar integrante"
+                          aria-label={`Eliminar ${m.nombre}`}
                           style={{
-                            minWidth: 40,
-                            minHeight: 40,
-                            background: '#1c1c22',
-                            border: 'none',
-                            borderRadius: 8,
-                            color: '#f43f5e',
+                            minWidth: 38,
+                            minHeight: 38,
+                            background: 'var(--bg-elevated)',
+                            border: '1px solid var(--border-hairline)',
+                            borderRadius: 'var(--radius-control)',
+                            color: 'var(--accent-danger)',
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'center',
@@ -527,19 +591,19 @@ export default function SubscriptionsTab({
               })}
             </div>
 
-            {/* Botón para renovar ciclo anual */}
             {miembrosServ.length > 0 && (
               <button
                 type="button"
+                disabled={Boolean(ocupadoId)}
                 onClick={() => onRenovarCiclo(servicio, miembrosServ)}
                 style={{
                   width: '100%',
                   marginTop: 12,
-                  minHeight: 42,
-                  background: '#09090b',
-                  border: '1px solid rgba(255, 255, 255, 0.08)',
-                  borderRadius: 10,
-                  color: '#38bdf8',
+                  minHeight: 40,
+                  background: 'var(--bg-canvas)',
+                  border: '1px solid var(--border-hairline)',
+                  borderRadius: 'var(--radius-control)',
+                  color: 'var(--accent-primary)',
                   fontSize: 12,
                   fontWeight: 700,
                   display: 'flex',
@@ -549,10 +613,11 @@ export default function SubscriptionsTab({
                   cursor: 'pointer',
                 }}
               >
-                <RefreshCw size={14} /> Iniciar nuevo ciclo anual ({new Date().getFullYear() + 1})
+                <RefreshCw size={14} />
+                {`Iniciar ciclo ${new Date().getFullYear() + 1}`}
               </button>
             )}
-          </div>
+          </section>
         );
       })}
     </>
