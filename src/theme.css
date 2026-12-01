@@ -1,23 +1,23 @@
-/* Hallmark Stamp: Black Leg Ledger | Direction: Nocturnal Tailored Editorial | Waivers: none (user-initiated .ics download) */
+/* Hallmark Stamp: Black Leg Ledger v4 | Direction: Nocturnal Tailored Ledger (Warm Charcoal, Ivory & Brass) | Waivers: none (user-initiated .ics download) */
 
 :root {
-    --bg-canvas: #09090b;
-    --bg-surface: #111115;
-    --bg-elevated: #18181f;
-    --ink-primary: #f4f4f6;
-    --ink-secondary: #b8b8c2;
-    --ink-muted: #8e8e9a;
-    --accent-primary: #38bdf8;
-    --accent-primary-ink: #06131c;
-    --accent-gold: #eab308;
-    --accent-danger: #f43f5e;
-    --accent-ok: #10b981;
-    --border-hairline: rgba(244, 244, 246, 0.1);
-    --border-strong: rgba(244, 244, 246, 0.22);
-    --radius-panel: 14px;
-    --radius-control: 8px;
+    --bg-canvas: #121110;
+    --bg-surface: #1a1917;
+    --bg-elevated: #24221f;
+    --ink-primary: #f3efe6;
+    --ink-secondary: #beb7aa;
+    --ink-muted: #8a8377;
+    --accent-brass: #d4a359;
+    --accent-brass-ink: #14110c;
+    --accent-steel: #6697b5;
+    --accent-danger: #d46565;
+    --accent-ok: #64a37f;
+    --border-hairline: rgba(243, 239, 230, 0.11);
+    --border-strong: rgba(243, 239, 230, 0.24);
+    --radius-panel: 6px;
+    --radius-control: 5px;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
-    --font-display: 'Space Grotesk', 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-editorial: 'Instrument Serif', Georgia, serif;
   }
   
   html,
@@ -43,7 +43,7 @@
   }
   
   :is(button, a, input):focus-visible {
-    outline: 2px solid var(--accent-primary);
+    outline: 2px solid var(--accent-brass);
     outline-offset: 2px;
   }
   

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronLeft, ChevronRight, CreditCard, Calendar } from 'lucide-react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { formatBerries } from '../utils/finance';
 
 const MESES = [
@@ -41,17 +41,17 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
       .filter((s) => Number(s.dia_corte_banco) === diaActivo)
       .map((s) => ({
         titulo: `Débito bancario: ${s.nombre}`,
-        subtitulo: `${formatBerries(s.costo_mensual)} · Cargo mensual`,
-        acento: 'var(--accent-danger)',
+        monto: s.costo_mensual,
+        detalle: 'Cargo mensual automático',
+        acento: 'var(--accent-steel)',
       })),
     ...gastosPersonales
       .filter((g) => g.activo && Number(g.dia_pago) === diaActivo)
       .map((g) => ({
         titulo: g.nombre,
-        subtitulo: `${formatBerries(g.monto)} · ${
-          g.pagado_este_mes ? 'Cubierto' : 'Pendiente'
-        }`,
-        acento: g.pagado_este_mes ? 'var(--accent-ok)' : 'var(--accent-gold)',
+        monto: g.monto,
+        detalle: g.pagado_este_mes ? 'Liquidado' : 'Pendiente',
+        acento: g.pagado_este_mes ? 'var(--accent-ok)' : 'var(--accent-brass)',
       })),
   ];
 
@@ -62,77 +62,72 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-panel)',
-          padding: '8px 12px',
+          paddingBottom: 12,
           marginBottom: 14,
+          borderBottom: '1px solid var(--border-hairline)',
         }}
       >
-        <button
-          type="button"
-          onClick={() => moverMes(-1)}
-          aria-label="Mes anterior"
+        <h2
           style={{
-            minWidth: 40,
-            minHeight: 40,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border-hairline)',
-            background: 'var(--bg-elevated)',
-            color: 'var(--accent-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          <ChevronLeft size={18} />
-        </button>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 7,
-            fontFamily: 'var(--font-display)',
-            fontWeight: 700,
-            fontSize: 15,
+            margin: 0,
+            fontFamily: 'var(--font-editorial)',
+            fontSize: 26,
+            fontWeight: 400,
             color: 'var(--ink-primary)',
           }}
         >
-          <Calendar color="var(--accent-primary)" size={16} />
-          <span>{`${MESES[mes]} ${anio}`}</span>
-        </div>
+          {`${MESES[mes]} ${anio}`}
+        </h2>
 
-        <button
-          type="button"
-          onClick={() => moverMes(1)}
-          aria-label="Mes siguiente"
-          style={{
-            minWidth: 40,
-            minHeight: 40,
-            borderRadius: 'var(--radius-control)',
-            border: '1px solid var(--border-hairline)',
-            background: 'var(--bg-elevated)',
-            color: 'var(--accent-primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: 'pointer',
-          }}
-        >
-          <ChevronRight size={18} />
-        </button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            onClick={() => moverMes(-1)}
+            aria-label="Mes anterior"
+            style={{
+              minWidth: 36,
+              minHeight: 36,
+              borderRadius: 'var(--radius-control)',
+              border: '1px solid var(--border-strong)',
+              background: 'transparent',
+              color: 'var(--ink-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronLeft size={16} />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => moverMes(1)}
+            aria-label="Mes siguiente"
+            style={{
+              minWidth: 36,
+              minHeight: 36,
+              borderRadius: 'var(--radius-control)',
+              border: '1px solid var(--border-strong)',
+              background: 'transparent',
+              color: 'var(--ink-primary)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              cursor: 'pointer',
+            }}
+          >
+            <ChevronRight size={16} />
+          </button>
+        </div>
       </div>
 
       <section
-        aria-label="Calendario de pagos"
+        aria-label="Cuadrícula mensual"
         style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-panel)',
-          padding: 12,
-          marginBottom: 16,
+          paddingBottom: 16,
+          marginBottom: 20,
+          borderBottom: '1px solid var(--border-strong)',
         }}
       >
         <div
@@ -140,9 +135,9 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
             display: 'grid',
             gridTemplateColumns: 'repeat(7, minmax(0, 1fr))',
             textAlign: 'center',
-            fontSize: 12,
-            fontWeight: 700,
-            color: 'var(--ink-secondary)',
+            fontSize: 11,
+            fontWeight: 600,
+            color: 'var(--ink-muted)',
             marginBottom: 8,
           }}
         >
@@ -159,7 +154,7 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
           }}
         >
           {Array.from({ length: offsetInicio }).map((_, idx) => (
-            <div key={`empty-${idx}`} style={{ height: 42 }} />
+            <div key={`empty-${idx}`} style={{ height: 40 }} />
           ))}
 
           {Array.from({ length: totalDias }).map((_, idx) => {
@@ -177,24 +172,25 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
                 aria-pressed={seleccionado}
                 onClick={() => setDiaActivo(dia)}
                 style={{
-                  height: 42,
+                  height: 40,
                   borderRadius: 'var(--radius-control)',
                   border: seleccionado
-                    ? '1px solid var(--accent-primary)'
+                    ? '1px solid var(--accent-brass)'
+                    : '1px solid transparent',
+                  borderBottom: tieneMov
+                    ? '2px solid var(--accent-brass)'
+                    : seleccionado
+                    ? '1px solid var(--accent-brass)'
                     : '1px solid transparent',
                   background: seleccionado
                     ? 'var(--bg-elevated)'
                     : 'transparent',
                   color: seleccionado
-                    ? 'var(--accent-primary)'
+                    ? 'var(--accent-brass)'
                     : 'var(--ink-primary)',
                   fontSize: 13,
-                  fontWeight: seleccionado ? 700 : 500,
-                  borderBottom: tieneMov
-                    ? '2px solid var(--accent-gold)'
-                    : seleccionado
-                    ? '1px solid var(--accent-primary)'
-                    : '1px solid transparent',
+                  fontWeight: seleccionado || tieneMov ? 600 : 400,
+                  fontVariantNumeric: 'tabular-nums',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -206,86 +202,71 @@ export default function CalendarTab({ servicios = [], gastosPersonales = [] }) {
             );
           })}
         </div>
-
-        <div
-          style={{
-            marginTop: 12,
-            paddingTop: 10,
-            borderTop: '1px solid var(--border-hairline)',
-            fontSize: 12,
-            color: 'var(--ink-secondary)',
-          }}
-        >
-          Los días con subrayado dorado tienen obligaciones o débitos
-          programados.
-        </div>
       </section>
 
-      <section
-        aria-label="Detalle del día"
-        style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-panel)',
-          padding: 16,
-        }}
-      >
-        <h2
+      <section aria-label="Movimientos del día">
+        <h3
           style={{
-            margin: '0 0 12px',
-            fontFamily: 'var(--font-display)',
-            fontSize: 14,
+            margin: '0 0 10px',
+            fontFamily: 'var(--font-editorial)',
+            fontSize: 20,
+            fontWeight: 400,
             color: 'var(--ink-primary)',
-            fontWeight: 700,
           }}
         >
-          {`Agenda del ${diaActivo} de ${MESES[mes]}`}
-        </h2>
+          {`Día ${diaActivo} de ${MESES[mes]}`}
+        </h3>
 
         {compromisosDia.length === 0 ? (
-          <p
-            style={{ margin: 0, fontSize: 13, color: 'var(--ink-secondary)' }}
-          >
-            Sin pagos ni débitos programados para esta fecha.
+          <p style={{ margin: 0, fontSize: 13, color: 'var(--ink-muted)' }}>
+            Sin compromisos programados en esta fecha.
           </p>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ borderTop: '1px solid var(--border-hairline)' }}>
             {compromisosDia.map((item, i) => (
               <div
                 key={i}
                 style={{
                   display: 'flex',
-                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  alignItems: 'baseline',
                   gap: 12,
-                  padding: 12,
-                  background: 'var(--bg-canvas)',
-                  borderRadius: 10,
-                  border: '1px solid var(--border-hairline)',
-                  borderLeft: `3px solid ${item.acento}`,
+                  padding: '12px 0 12px 10px',
+                  borderBottom: '1px solid var(--border-hairline)',
+                  borderLeft: `2px solid ${item.acento}`,
                 }}
               >
-                <CreditCard color={item.acento} size={18} />
                 <div style={{ minWidth: 0 }}>
-                  <strong
+                  <div
                     style={{
-                      display: 'block',
                       fontSize: 14,
+                      fontWeight: 600,
                       color: 'var(--ink-primary)',
                       overflowWrap: 'break-word',
                     }}
                   >
                     {item.titulo}
-                  </strong>
-                  <span
+                  </div>
+                  <div
                     style={{
                       fontSize: 12,
-                      color: 'var(--ink-secondary)',
-                      fontVariantNumeric: 'tabular-nums',
+                      color: 'var(--ink-muted)',
+                      marginTop: 2,
                     }}
                   >
-                    {item.subtitulo}
-                  </span>
+                    {item.detalle}
+                  </div>
                 </div>
+                <strong
+                  style={{
+                    fontSize: 14,
+                    color: 'var(--ink-primary)',
+                    fontVariantNumeric: 'tabular-nums',
+                    flexShrink: 0,
+                  }}
+                >
+                  {formatBerries(item.monto)}
+                </strong>
               </div>
             ))}
           </div>

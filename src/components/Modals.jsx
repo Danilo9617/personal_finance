@@ -4,7 +4,7 @@ import { X, Save, AlertTriangle } from 'lucide-react';
 const overlayStyle = {
   position: 'fixed',
   inset: 0,
-  background: 'rgba(4, 4, 6, 0.85)',
+  background: 'rgba(10, 9, 8, 0.86)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -94,12 +94,12 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
           <h2
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 16,
-              fontWeight: 700,
+              fontFamily: 'var(--font-editorial)',
+              fontSize: 22,
+              fontWeight: 400,
             }}
           >
-            {gastoEdicion ? 'Editar obligación' : 'Nueva obligación mensual'}
+            {gastoEdicion ? 'Editar obligación' : 'Nueva obligación'}
           </h2>
           <button
             type="button"
@@ -110,14 +110,14 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
               border: 'none',
               color: 'var(--ink-secondary)',
               cursor: 'pointer',
-              minWidth: 38,
-              minHeight: 38,
+              minWidth: 36,
+              minHeight: 36,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -170,7 +170,7 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
           </div>
 
           <div>
-            <label style={labelStyle}>Referencia (opcional)</label>
+            <label style={labelStyle}>Nota breve (opcional)</label>
             <input
               type="text"
               value={notas}
@@ -196,12 +196,12 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
               checked={activo}
               onChange={(e) => setActivo(e.target.checked)}
               style={{
-                width: 18,
-                height: 18,
-                accentColor: 'var(--accent-primary)',
+                width: 17,
+                height: 17,
+                accentColor: 'var(--accent-brass)',
               }}
             />
-            Activo en el presupuesto de este mes
+            Incluir en el presupuesto activo
           </label>
 
           <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
@@ -210,12 +210,12 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
               onClick={onClose}
               style={{
                 flex: 1,
-                minHeight: 42,
+                minHeight: 40,
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-control)',
                 color: 'var(--ink-secondary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -226,12 +226,12 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
               type="submit"
               style={{
                 flex: 1,
-                minHeight: 42,
-                background: 'var(--accent-primary)',
+                minHeight: 40,
+                background: 'var(--accent-brass)',
                 border: 'none',
                 borderRadius: 'var(--radius-control)',
-                color: 'var(--accent-primary-ink)',
-                fontSize: 14,
+                color: 'var(--accent-brass-ink)',
+                fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
@@ -240,7 +240,7 @@ export function GastoModal({ abierto, gastoEdicion, onClose, onSave }) {
                 gap: 6,
               }}
             >
-              <Save size={16} /> Guardar
+              <Save size={15} /> Guardar
             </button>
           </div>
         </form>
@@ -305,12 +305,12 @@ export function MiembroModal({
           <h2
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 16,
-              fontWeight: 700,
+              fontFamily: 'var(--font-editorial)',
+              fontSize: 22,
+              fontWeight: 400,
             }}
           >
-            {miembroEdicion ? 'Editar integrante' : 'Nuevo cupo'}
+            {miembroEdicion ? 'Editar cupo' : 'Nuevo cupo'}
           </h2>
           <button
             type="button"
@@ -321,14 +321,14 @@ export function MiembroModal({
               border: 'none',
               color: 'var(--ink-secondary)',
               cursor: 'pointer',
-              minWidth: 38,
-              minHeight: 38,
+              minWidth: 36,
+              minHeight: 36,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -387,9 +387,9 @@ export function MiembroModal({
               checked={esPropietario}
               onChange={(e) => setEsPropietario(e.target.checked)}
               style={{
-                width: 18,
-                height: 18,
-                accentColor: 'var(--accent-primary)',
+                width: 17,
+                height: 17,
+                accentColor: 'var(--accent-brass)',
               }}
             />
             Cupo propio (Titular)
@@ -401,12 +401,12 @@ export function MiembroModal({
               onClick={onClose}
               style={{
                 flex: 1,
-                minHeight: 42,
+                minHeight: 40,
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-control)',
                 color: 'var(--ink-secondary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -417,12 +417,12 @@ export function MiembroModal({
               type="submit"
               style={{
                 flex: 1,
-                minHeight: 42,
-                background: 'var(--accent-primary)',
+                minHeight: 40,
+                background: 'var(--accent-brass)',
                 border: 'none',
                 borderRadius: 'var(--radius-control)',
-                color: 'var(--accent-primary-ink)',
-                fontSize: 14,
+                color: 'var(--accent-brass-ink)',
+                fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
@@ -431,7 +431,7 @@ export function MiembroModal({
                 gap: 6,
               }}
             >
-              <Save size={16} /> Guardar
+              <Save size={15} /> Guardar
             </button>
           </div>
         </form>
@@ -491,9 +491,9 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
           <h2
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 16,
-              fontWeight: 700,
+              fontFamily: 'var(--font-editorial)',
+              fontSize: 22,
+              fontWeight: 400,
             }}
           >
             {servicioEdicion
@@ -509,14 +509,14 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
               border: 'none',
               color: 'var(--ink-secondary)',
               cursor: 'pointer',
-              minWidth: 38,
-              minHeight: 38,
+              minWidth: 36,
+              minHeight: 36,
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -585,12 +585,12 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
               onClick={onClose}
               style={{
                 flex: 1,
-                minHeight: 42,
+                minHeight: 40,
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-hairline)',
                 borderRadius: 'var(--radius-control)',
                 color: 'var(--ink-secondary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -601,12 +601,12 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
               type="submit"
               style={{
                 flex: 1,
-                minHeight: 42,
-                background: 'var(--accent-primary)',
+                minHeight: 40,
+                background: 'var(--accent-brass)',
                 border: 'none',
                 borderRadius: 'var(--radius-control)',
-                color: 'var(--accent-primary-ink)',
-                fontSize: 14,
+                color: 'var(--accent-brass-ink)',
+                fontSize: 13,
                 fontWeight: 700,
                 cursor: 'pointer',
                 display: 'flex',
@@ -615,7 +615,7 @@ export function ServicioModal({ abierto, servicioEdicion, onClose, onSave }) {
                 gap: 6,
               }}
             >
-              <Save size={16} /> Guardar
+              <Save size={15} /> Guardar
             </button>
           </div>
         </form>
@@ -636,7 +636,7 @@ export function ConfirmModal({
   if (!abierto) return null;
 
   const textoOscuro =
-    colorBoton === 'var(--accent-gold)' || colorBoton === 'var(--accent-ok)';
+    colorBoton === 'var(--accent-brass)' || colorBoton === 'var(--accent-ok)';
 
   return (
     <div style={overlayStyle} role="dialog" aria-modal="true">
@@ -649,13 +649,13 @@ export function ConfirmModal({
             marginBottom: 10,
           }}
         >
-          <AlertTriangle size={20} color={colorBoton} />
+          <AlertTriangle size={18} color={colorBoton} />
           <h2
             style={{
               margin: 0,
-              fontFamily: 'var(--font-display)',
-              fontSize: 16,
-              fontWeight: 700,
+              fontFamily: 'var(--font-editorial)',
+              fontSize: 21,
+              fontWeight: 400,
             }}
           >
             {titulo}
@@ -677,7 +677,7 @@ export function ConfirmModal({
             onClick={onClose}
             style={{
               flex: 1,
-              minHeight: 42,
+              minHeight: 40,
               background: 'var(--bg-elevated)',
               border: '1px solid var(--border-hairline)',
               borderRadius: 'var(--radius-control)',
@@ -697,11 +697,11 @@ export function ConfirmModal({
             }}
             style={{
               flex: 1,
-              minHeight: 42,
+              minHeight: 40,
               background: colorBoton,
               border: 'none',
               borderRadius: 'var(--radius-control)',
-              color: textoOscuro ? '#09090b' : '#ffffff',
+              color: textoOscuro ? '#121110' : '#f3efe6',
               fontSize: 13,
               fontWeight: 700,
               cursor: 'pointer',

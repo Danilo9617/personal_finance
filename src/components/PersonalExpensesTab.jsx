@@ -1,14 +1,11 @@
 import React, { useState } from 'react';
 import {
-  CheckCircle2,
-  Circle,
+  Check,
   Plus,
   Edit2,
   Trash2,
-  ToggleLeft,
-  ToggleRight,
   RotateCcw,
-  BellRing,
+  Bell,
 } from 'lucide-react';
 import {
   formatBerries,
@@ -35,223 +32,166 @@ export default function PersonalExpensesTab({
     .reduce((acc, g) => acc + Number(g.monto), 0);
   const pendienteMes = totalActivos - totalPagados;
   const hayPagados = activos.some((g) => g.pagado_este_mes);
-  const porcentajeCubierto =
-    totalActivos > 0
-      ? Math.min(100, Math.round((totalPagados / totalActivos) * 100))
-      : 0;
 
   const listaVisible = mostrarPausados ? gastos : activos;
 
-  const getBordeUrgencia = (urgencia) => {
+  const getBordeEstado = (urgencia) => {
     switch (urgencia) {
       case 'vencido':
         return 'var(--accent-danger)';
       case 'proximo':
-        return 'var(--accent-gold)';
+        return 'var(--accent-brass)';
       case 'pagado':
         return 'var(--accent-ok)';
       case 'pausado':
         return 'var(--ink-muted)';
       default:
-        return 'var(--accent-primary)';
+        return 'var(--border-strong)';
     }
   };
 
   return (
     <>
       <section
-        aria-label="Resumen mensual"
+        aria-label="Resumen del mes"
         style={{
-          background: 'var(--bg-surface)',
-          border: '1px solid var(--border-hairline)',
-          borderRadius: 'var(--radius-panel)',
-          padding: 16,
-          marginBottom: 16,
+          paddingBottom: 18,
+          marginBottom: 20,
+          borderBottom: '1px solid var(--border-strong)',
         }}
       >
         <div
           style={{
             display: 'flex',
-            alignItems: 'center',
             justifyContent: 'space-between',
-            marginBottom: 14,
-            gap: 8,
+            alignItems: 'flex-end',
+            gap: 12,
           }}
         >
-          <span
-            style={{
-              fontFamily: 'var(--font-display)',
-              fontSize: 14,
-              fontWeight: 700,
-              color: 'var(--ink-primary)',
-            }}
-          >
-            Libro mensual
-          </span>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            {hayPagados && (
-              <button
-                type="button"
-                onClick={onReiniciarMes}
-                disabled={Boolean(ocupadoId)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 5,
-                  minHeight: 38,
-                  padding: '0 11px',
-                  background: 'var(--bg-elevated)',
-                  border: '1px solid var(--border-hairline)',
-                  color: 'var(--ink-secondary)',
-                  borderRadius: 'var(--radius-control)',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                }}
-              >
-                <RotateCcw size={14} /> Nuevo mes
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onNuevoGasto}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 5,
-                minHeight: 38,
-                padding: '0 13px',
-                background: 'var(--accent-primary)',
-                border: 'none',
-                color: 'var(--accent-primary-ink)',
-                borderRadius: 'var(--radius-control)',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <Plus size={15} /> Agregar
-            </button>
-          </div>
-        </div>
-
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: '1fr 1fr',
-            gap: 10,
-            marginBottom: 12,
-          }}
-        >
-          <div
-            style={{
-              background: 'var(--bg-canvas)',
-              padding: 12,
-              borderRadius: 10,
-              border: '1px solid var(--border-hairline)',
-            }}
-          >
+          <div>
             <span
               style={{
+                display: 'block',
                 fontSize: 12,
                 color: 'var(--ink-secondary)',
-                display: 'block',
                 marginBottom: 4,
               }}
             >
-              Presupuesto activo
+              Saldo pendiente del mes
             </span>
-            <span
+            <div
               style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 18,
+                fontSize: 30,
                 fontWeight: 700,
-                color: 'var(--ink-primary)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              {formatBerries(totalActivos)}
-            </span>
-          </div>
-
-          <div
-            style={{
-              background: 'var(--bg-canvas)',
-              padding: 12,
-              borderRadius: 10,
-              border: '1px solid var(--border-hairline)',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 12,
-                color: 'var(--ink-secondary)',
-                display: 'block',
-                marginBottom: 4,
-              }}
-            >
-              Por cubrir
-            </span>
-            <span
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 18,
-                fontWeight: 700,
+                letterSpacing: '-0.02em',
+                lineHeight: 1.1,
                 color:
-                  pendienteMes > 0 ? 'var(--accent-gold)' : 'var(--accent-ok)',
+                  pendienteMes > 0
+                    ? 'var(--accent-brass)'
+                    : 'var(--accent-ok)',
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
               {formatBerries(pendienteMes)}
-            </span>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <div
+          <button
+            type="button"
+            onClick={onNuevoGasto}
             style={{
               display: 'flex',
-              justifyContent: 'space-between',
-              fontSize: 12,
-              color: 'var(--ink-secondary)',
-              marginBottom: 6,
+              alignItems: 'center',
+              gap: 6,
+              minHeight: 40,
+              padding: '0 14px',
+              background: 'var(--accent-brass)',
+              border: 'none',
+              color: 'var(--accent-brass-ink)',
+              borderRadius: 'var(--radius-control)',
+              fontSize: 13,
+              fontWeight: 700,
+              cursor: 'pointer',
+              flexShrink: 0,
             }}
           >
-            <span>Cubierto</span>
-            <span
-              style={{ color: 'var(--ink-primary)', fontWeight: 700 }}
-            >{`${porcentajeCubierto}%`}</span>
-          </div>
-          <div
-            style={{
-              height: 5,
-              background: 'var(--bg-canvas)',
-              borderRadius: 99,
-              overflow: 'hidden',
-            }}
-          >
-            <div
-              style={{
-                width: `${porcentajeCubierto}%`,
-                height: '100%',
-                background: 'var(--accent-primary)',
-                borderRadius: 99,
-                transition: 'width 240ms ease',
-              }}
-            />
-          </div>
+            <Plus size={15} /> Anotar
+          </button>
         </div>
-      </section>
 
-      {gastos.some((g) => !g.activo) && (
         <div
           style={{
             display: 'flex',
-            justifyContent: 'flex-end',
-            marginBottom: 10,
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginTop: 14,
+            fontSize: 12,
+            color: 'var(--ink-secondary)',
+            fontVariantNumeric: 'tabular-nums',
+            gap: 10,
+            flexWrap: 'wrap',
           }}
         >
+          <div>
+            <span>Presupuesto: </span>
+            <strong style={{ color: 'var(--ink-primary)' }}>
+              {formatBerries(totalActivos)}
+            </strong>
+          </div>
+
+          <div>
+            <span>Liquidado: </span>
+            <strong style={{ color: 'var(--accent-ok)' }}>
+              {formatBerries(totalPagados)}
+            </strong>
+          </div>
+
+          {hayPagados && (
+            <button
+              type="button"
+              onClick={onReiniciarMes}
+              disabled={Boolean(ocupadoId)}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 5,
+                background: 'transparent',
+                border: '1px solid var(--border-strong)',
+                borderRadius: 'var(--radius-control)',
+                color: 'var(--ink-primary)',
+                fontSize: 11,
+                fontWeight: 600,
+                cursor: 'pointer',
+                minHeight: 30,
+                padding: '0 9px',
+              }}
+            >
+              <RotateCcw size={12} /> Reiniciar
+            </button>
+          )}
+        </div>
+      </section>
+
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: 10,
+        }}
+      >
+        <h2
+          style={{
+            margin: 0,
+            fontSize: 13,
+            fontWeight: 700,
+            color: 'var(--ink-secondary)',
+          }}
+        >
+          {`Obligaciones (${listaVisible.length})`}
+        </h2>
+
+        {gastos.some((g) => !g.activo) && (
           <button
             type="button"
             aria-pressed={mostrarPausados}
@@ -259,32 +199,31 @@ export default function PersonalExpensesTab({
             style={{
               background: 'transparent',
               border: 'none',
-              color: 'var(--accent-primary)',
+              color: 'var(--accent-brass)',
               fontSize: 12,
               fontWeight: 600,
               cursor: 'pointer',
-              padding: '4px 6px',
+              padding: '4px 0',
             }}
           >
-            {mostrarPausados ? 'Ocultar pausados' : 'Mostrar pausados'}
+            {mostrarPausados ? 'Ocultar pausados' : 'Ver pausados'}
           </button>
-        </div>
-      )}
+        )}
+      </div>
 
       {listaVisible.length === 0 ? (
-        <div
+        <p
           style={{
-            textAlign: 'center',
-            padding: '32px 16px',
+            padding: '24px 0',
             color: 'var(--ink-secondary)',
-            fontSize: 14,
+            fontSize: 13,
           }}
         >
-          No hay obligaciones registradas. Usa Agregar para crear un
-          compromiso.
-        </div>
+          No hay asientos anotados. Usa Anotar para registrar tu primera
+          obligación mensual.
+        </p>
       ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ borderTop: '1px solid var(--border-hairline)' }}>
           {listaVisible.map((g) => {
             const urgencia = getUrgenciaGastoMes(g);
             const bloqueado = ocupadoId === g.id;
@@ -293,53 +232,111 @@ export default function PersonalExpensesTab({
               <article
                 key={g.id}
                 style={{
-                  background:
-                    urgencia === 'pausado'
-                      ? 'var(--bg-canvas)'
-                      : 'var(--bg-surface)',
-                  border: '1px solid var(--border-hairline)',
-                  borderLeft: `3px solid ${getBordeUrgencia(urgencia)}`,
-                  borderRadius: 'var(--radius-panel)',
-                  padding: 14,
-                  opacity: g.activo ? 1 : 0.65,
+                  padding: '14px 0 14px 12px',
+                  borderBottom: '1px solid var(--border-hairline)',
+                  borderLeft: `3px solid ${getBordeEstado(urgencia)}`,
+                  opacity: g.activo ? 1 : 0.58,
                 }}
               >
                 <div
                   style={{
                     display: 'flex',
-                    justifyContent: 'space-between',
                     alignItems: 'flex-start',
+                    justifyContent: 'space-between',
                     gap: 10,
                   }}
                 >
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h2
+                    <div
                       style={{
-                        margin: 0,
-                        fontSize: 15,
-                        fontWeight: 700,
-                        color: 'var(--ink-primary)',
-                        overflowWrap: 'break-word',
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        gap: 8,
+                        flexWrap: 'wrap',
                       }}
                     >
-                      {g.nombre}
-                    </h2>
+                      <span
+                        style={{
+                          fontSize: 12,
+                          fontWeight: 700,
+                          color: 'var(--ink-muted)',
+                          fontVariantNumeric: 'tabular-nums',
+                        }}
+                      >
+                        {`Día ${String(g.dia_pago).padStart(2, '0')}`}
+                      </span>
+                      <h3
+                        style={{
+                          margin: 0,
+                          fontSize: 15,
+                          fontWeight: 600,
+                          color: g.pagado_este_mes
+                            ? 'var(--ink-secondary)'
+                            : 'var(--ink-primary)',
+                          textDecoration: g.pagado_este_mes
+                            ? 'line-through'
+                            : 'none',
+                          overflowWrap: 'break-word',
+                        }}
+                      >
+                        {g.nombre}
+                      </h3>
+                    </div>
 
                     <div
                       style={{
-                        fontSize: 13,
-                        color: 'var(--ink-secondary)',
-                        marginTop: 4,
+                        display: 'flex',
+                        alignItems: 'baseline',
+                        gap: 10,
+                        marginTop: 5,
                         fontVariantNumeric: 'tabular-nums',
+                        flexWrap: 'wrap',
                       }}
                     >
-                      <strong style={{ color: 'var(--accent-gold)' }}>
+                      <strong
+                        style={{
+                          fontSize: 16,
+                          fontWeight: 700,
+                          color: g.pagado_este_mes
+                            ? 'var(--ink-secondary)'
+                            : 'var(--ink-primary)',
+                        }}
+                      >
                         {formatBerries(g.monto)}
                       </strong>
-                      {` · Día ${g.dia_pago}`}
-                      {urgencia === 'vencido' ? ' · Vencido' : ''}
-                      {urgencia === 'proximo' ? ' · Vence en 5 días o menos' : ''}
-                      {!g.activo ? ' · Pausado' : ''}
+
+                      {urgencia === 'vencido' && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: 'var(--accent-danger)',
+                          }}
+                        >
+                          Vencido
+                        </span>
+                      )}
+                      {urgencia === 'proximo' && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            fontWeight: 700,
+                            color: 'var(--accent-brass)',
+                          }}
+                        >
+                          Vence pronto
+                        </span>
+                      )}
+                      {!g.activo && (
+                        <span
+                          style={{
+                            fontSize: 11,
+                            color: 'var(--ink-muted)',
+                          }}
+                        >
+                          Pausado
+                        </span>
+                      )}
                     </div>
 
                     {g.notas && (
@@ -364,31 +361,27 @@ export default function PersonalExpensesTab({
                       style={{
                         display: 'flex',
                         alignItems: 'center',
-                        gap: 6,
-                        minHeight: 42,
-                        padding: '0 13px',
+                        gap: 5,
+                        minHeight: 38,
+                        padding: '0 12px',
                         borderRadius: 'var(--radius-control)',
                         fontSize: 12,
                         fontWeight: 700,
                         cursor: bloqueado ? 'wait' : 'pointer',
                         background: g.pagado_este_mes
-                          ? 'rgba(16, 185, 129, 0.14)'
-                          : 'var(--accent-primary)',
+                          ? 'rgba(100, 163, 127, 0.16)'
+                          : 'var(--accent-brass)',
                         color: g.pagado_este_mes
-                          ? '#6ee7b7'
-                          : 'var(--accent-primary-ink)',
+                          ? 'var(--accent-ok)'
+                          : 'var(--accent-brass-ink)',
                         border: g.pagado_este_mes
-                          ? '1px solid rgba(16, 185, 129, 0.45)'
+                          ? '1px solid var(--accent-ok)'
                           : 'none',
                         flexShrink: 0,
                       }}
                     >
-                      {g.pagado_este_mes ? (
-                        <CheckCircle2 size={15} />
-                      ) : (
-                        <Circle size={15} />
-                      )}
-                      {g.pagado_este_mes ? 'Pagado' : 'Pagar'}
+                      <Check size={14} />
+                      {g.pagado_este_mes ? 'Cubierto' : 'Liquidar'}
                     </button>
                   )}
                 </div>
@@ -396,44 +389,12 @@ export default function PersonalExpensesTab({
                 <div
                   style={{
                     display: 'flex',
-                    justifyContent: 'flex-end',
                     alignItems: 'center',
                     gap: 8,
-                    marginTop: 12,
-                    paddingTop: 10,
-                    borderTop: '1px solid var(--border-hairline)',
+                    marginTop: 10,
+                    flexWrap: 'wrap',
                   }}
                 >
-                  <button
-                    type="button"
-                    disabled={bloqueado}
-                    onClick={() => onToggleActivo(g)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 5,
-                      minHeight: 38,
-                      padding: '0 10px',
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-hairline)',
-                      borderRadius: 'var(--radius-control)',
-                      color: g.activo
-                        ? 'var(--accent-ok)'
-                        : 'var(--ink-secondary)',
-                      fontSize: 12,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      marginRight: 'auto',
-                    }}
-                  >
-                    {g.activo ? (
-                      <ToggleRight size={18} />
-                    ) : (
-                      <ToggleLeft size={18} />
-                    )}
-                    {g.activo ? 'Activo' : 'Pausado'}
-                  </button>
-
                   {g.activo && (
                     <button
                       type="button"
@@ -449,62 +410,83 @@ export default function PersonalExpensesTab({
                         display: 'flex',
                         alignItems: 'center',
                         gap: 5,
-                        minHeight: 38,
-                        padding: '0 10px',
-                        background: 'var(--bg-elevated)',
+                        minHeight: 32,
+                        padding: '0 9px',
+                        background: 'var(--bg-surface)',
                         border: '1px solid var(--border-strong)',
                         borderRadius: 'var(--radius-control)',
-                        color: 'var(--accent-primary)',
-                        fontSize: 12,
+                        color: 'var(--accent-brass)',
+                        fontSize: 11,
                         fontWeight: 600,
                         cursor: 'pointer',
                       }}
                     >
-                      <BellRing size={14} /> Alarma -5d
+                      <Bell size={12} /> Alarma -5d
                     </button>
                   )}
 
                   <button
                     type="button"
                     disabled={bloqueado}
-                    onClick={() => onEditarGasto(g)}
-                    aria-label="Editar obligación"
+                    onClick={() => onToggleActivo(g)}
                     style={{
-                      minWidth: 38,
-                      minHeight: 38,
-                      background: 'var(--bg-elevated)',
+                      minHeight: 32,
+                      padding: '0 9px',
+                      background: 'transparent',
                       border: '1px solid var(--border-hairline)',
-                      color: 'var(--ink-primary)',
                       borderRadius: 'var(--radius-control)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
+                      color: 'var(--ink-secondary)',
+                      fontSize: 11,
+                      fontWeight: 600,
                       cursor: 'pointer',
                     }}
                   >
-                    <Edit2 size={15} />
+                    {g.activo ? 'Pausar' : 'Activar'}
                   </button>
 
-                  <button
-                    type="button"
-                    disabled={bloqueado}
-                    onClick={() => onEliminarGasto(g)}
-                    aria-label="Eliminar obligación"
-                    style={{
-                      minWidth: 38,
-                      minHeight: 38,
-                      background: 'var(--bg-elevated)',
-                      border: '1px solid var(--border-hairline)',
-                      color: 'var(--accent-danger)',
-                      borderRadius: 'var(--radius-control)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Trash2 size={15} />
-                  </button>
+                  <div style={{ display: 'flex', gap: 6, marginLeft: 'auto' }}>
+                    <button
+                      type="button"
+                      disabled={bloqueado}
+                      onClick={() => onEditarGasto(g)}
+                      aria-label="Editar obligación"
+                      style={{
+                        minWidth: 32,
+                        minHeight: 32,
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--ink-primary)',
+                        borderRadius: 'var(--radius-control)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Edit2 size={13} />
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={bloqueado}
+                      onClick={() => onEliminarGasto(g)}
+                      aria-label="Eliminar obligación"
+                      style={{
+                        minWidth: 32,
+                        minHeight: 32,
+                        background: 'var(--bg-surface)',
+                        border: '1px solid var(--border-hairline)',
+                        color: 'var(--accent-danger)',
+                        borderRadius: 'var(--radius-control)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  </div>
                 </div>
               </article>
             );
